@@ -1,6 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk'
 
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+const client = new Anthropic({
+  apiKey: process.env.EDGESWARM_API_KEY,
+  baseURL: process.env.SWARM_BASE_URL || 'https://api.edgeswarm.io/compat/anthropic',
+})
 
 const SYSTEM_PROMPT = `You are an expert learning designer who transforms non-fiction books into structured lesson plans using three accelerated learning frameworks:
 - The First 20 Hours (Kaufman): Deconstruct the skill, focus on the most impactful sub-skills, apply deliberate practice in short focused sessions
@@ -45,7 +48,7 @@ Return only the JSON object with a "modules" array.`
   let fullText = ''
 
   const stream = await client.messages.stream({
-    model: 'claude-sonnet-4-6',
+    model: process.env.SWARM_MODEL || 'edgeswarm-auto',
     max_tokens: 16000,
     system: [
       {

@@ -2,6 +2,7 @@
   "name": "lesson-leafs",
   "private": true,
   "scripts": {
+    "dev": "PORT=3001 node server/index.js & cd client && npm run dev -- --port 5174",
     "build": "cd client && npm install --include=dev && npm run build && cd ../server && npm install",
     "start": "node server/index.js"
   },
