@@ -11,7 +11,26 @@ import LibraryView from './components/LibraryView'
 import AuthorTicker from './components/AuthorTicker'
 import GeneratingOverlay from './components/GeneratingOverlay'
 import LearningScience from './components/LearningScience'
+import Onboarding from './components/Onboarding'
+import StatsView from './components/StatsView'
 import { CLEAR_THINKING_PREVIEW } from './devPreviewData'
+
+function getDueModules(savedBooks) {
+  const now = Date.now()
+  const ONE_DAY = 86400000
+  const due = []
+  for (const book of savedBooks) {
+    if (!book.lessonPlan) continue
+    for (const m of book.lessonPlan.modules) {
+      if (m.status !== 'applied' || !m.completedAt) continue
+      const daysSince = (now - new Date(m.completedAt)) / ONE_DAY
+      if (daysSince >= 1 && daysSince < 30) {
+        due.push({ book, module: m, daysSince: Math.floor(daysSince) })
+      }
+    }
+  }
+  return due.sort((a, b) => b.daysSince - a.daysSince).slice(0, 3)
+}
 
 export default function App() {
   const store = useLessonStore()
@@ -93,6 +112,7 @@ export default function App() {
   const activeBook = store.getBook(activeBookId)
 
   const generatingBook = generatingId ? store.getBook(generatingId) : null
+  const dueModules = getDueModules(store.savedBooks)
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
@@ -122,6 +142,18 @@ export default function App() {
               onMouseLeave={e => e.target.style.color = 'var(--ink-3)'}
               >
                 ← Home
+              </button>
+            )}
+            {store.savedBooks.length > 0 && view !== 'stats' && (
+              <button onClick={() => setView('stats')} style={{
+                fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
+                background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+                transition: 'color 0.15s',
+              }}
+              onMouseEnter={e => e.target.style.color = 'var(--ink)'}
+              onMouseLeave={e => e.target.style.color = 'var(--ink-3)'}
+              >
+                Stats
               </button>
             )}
             {store.savedBooks.length > 0 && view !== 'library' && (
@@ -169,10 +201,50 @@ export default function App() {
               <p style={{ fontFamily: 'var(--font-sans)', fontSize: 15, color: 'var(--ink-3)', maxWidth: '46ch', lineHeight: 1.6, marginBottom: 16 }}>
                 Search for any non-fiction book and get a structured, science-backed lesson plan — built around how you actually retain things.
               </p>
-              <LearningScience />
+              {store.savedBooks.length === 0 ? <Onboarding /> : <LearningScience />}
             </div>
             <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} />
-            <AuthorTicker />
+            {store.savedBooks.length > 0 && <AuthorTicker />}
+            {dueModules.length > 0 && (
+              <div style={{ marginTop: 48 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 16 }}>
+                  Review time 🧠
+                </h2>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+                  {dueModules.map(({ book, module, daysSince }) => (
+                    <button
+                      key={module.id}
+                      onClick={() => handleResume(book)}
+                      style={{
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                        padding: '12px 0', borderBottom: '1px solid var(--border)',
+                        background: 'none', border: 'none', borderBottom: '1px solid var(--border)',
+                        cursor: 'pointer', textAlign: 'left', width: '100%',
+                        transition: 'opacity 0.15s',
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.opacity = '0.7'}
+                      onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+                    >
+                      <div>
+                        <p style={{ fontFamily: 'var(--font-serif)', fontSize: 14, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 2 }}>
+                          {module.title}
+                        </p>
+                        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--ink-4)' }}>
+                          {book.title} · mastered {daysSince}d ago
+                        </p>
+                      </div>
+                      <span style={{
+                        fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 600,
+                        color: 'var(--applied)', background: 'oklch(93% 0.05 168)',
+                        padding: '3px 10px', borderRadius: 99, flexShrink: 0, marginLeft: 16,
+                      }}>
+                        Review
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <SavedLibrary
               savedBooks={store.savedBooks}
               onResume={handleResume}
@@ -196,6 +268,14 @@ export default function App() {
               onBack={() => setView('home')}
             />
           </>
+        )}
+
+        {view === 'stats' && (
+          <StatsView
+            savedBooks={store.savedBooks}
+            streak={store.streak}
+            totalModulesDone={store.totalModulesDone}
+          />
         )}
 
         {view === 'library' && (

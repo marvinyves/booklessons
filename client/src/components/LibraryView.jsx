@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import BookCover from './BookCover'
 
 function getStats(book) {
   if (!book.lessonPlan) return { done: 0, practiced: 0, total: 0, pct: 0, mastered: 0 }
@@ -47,7 +48,6 @@ function StatusPill({ pct, mastered, total }) {
 
 function BookCard({ book, onResume, onRemove }) {
   const { done, total, pct, mastered } = getStats(book)
-  const coverFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(book.title)}&background=d4e8e3&color=1a4a40&size=160&font-size=0.35&bold=true`
 
   return (
     <div style={{
@@ -64,11 +64,10 @@ function BookCard({ book, onResume, onRemove }) {
     >
       {/* Cover */}
       <div style={{ position: 'relative', background: 'var(--cream-3)', aspectRatio: '3/4', maxHeight: 200, overflow: 'hidden' }}>
-        <img
-          src={book.coverImage || coverFallback}
-          alt={book.title}
-          onError={(e) => { e.target.src = coverFallback }}
-          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+        <BookCover
+          src={book.coverImage}
+          title={book.title}
+          style={{ width: '100%', height: '100%' }}
         />
         {mastered > 0 && (
           <div style={{
