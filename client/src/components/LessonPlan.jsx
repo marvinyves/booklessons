@@ -1,5 +1,6 @@
 import ProgressBar from './ProgressBar'
 import ModuleCard from './ModuleCard'
+import ExportMenu from './ExportMenu'
 
 function StreamingIndicator() {
   return (
@@ -29,23 +30,25 @@ function StreamingIndicator() {
   )
 }
 
-export default function LessonPlan({ book, onStatusChange, onBack, isGenerating, onLoadMore, loadingMore }) {
+export default function LessonPlan({ book, onStatusChange, onNotesChange, onBack, isGenerating, onLoadMore, loadingMore }) {
   const modules = book?.lessonPlan?.modules || []
   const coverFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(book?.title || '')}&background=d4e8e3&color=1a4a40&size=160&font-size=0.35&bold=true`
 
   return (
     <div>
-      <button onClick={onBack} style={{
-        fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
-        background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-        marginBottom: 32, display: 'block',
-        transition: 'color 0.15s',
-      }}
-      onMouseEnter={e => e.target.style.color = 'var(--ink)'}
-      onMouseLeave={e => e.target.style.color = 'var(--ink-3)'}
-      >
-        ← Back
-      </button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
+        <button onClick={onBack} style={{
+          fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
+          background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+          transition: 'color 0.15s',
+        }}
+        onMouseEnter={e => e.target.style.color = 'var(--ink)'}
+        onMouseLeave={e => e.target.style.color = 'var(--ink-3)'}
+        >
+          ← Back
+        </button>
+        <ExportMenu book={book} />
+      </div>
 
       {/* Book header */}
       <div className="book-header" style={{ marginBottom: 40, paddingBottom: 32, borderBottom: '1px solid var(--border)' }}>
@@ -81,7 +84,9 @@ export default function LessonPlan({ book, onStatusChange, onBack, isGenerating,
               <ModuleCard
                 key={module.id}
                 module={module}
+                book={book}
                 onStatusChange={(moduleId, status) => onStatusChange(book.id, moduleId, status)}
+                onNotesChange={(moduleId, notes) => onNotesChange?.(book.id, moduleId, notes)}
               />
             ))}
           </div>

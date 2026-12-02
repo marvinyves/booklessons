@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLessonStore } from './hooks/useLessonStore'
+import { useDarkMode } from './hooks/useDarkMode'
 import { searchBooks } from './services/booksService'
 import { generateLessonPlan } from './services/lessonService'
 import SearchBar from './components/SearchBar'
@@ -13,6 +14,7 @@ import { CLEAR_THINKING_PREVIEW } from './devPreviewData'
 
 export default function App() {
   const store = useLessonStore()
+  const [dark, setDark] = useDarkMode()
 
   const [view, setView] = useState('home')
   const [searchResults, setSearchResults] = useState([])
@@ -108,18 +110,39 @@ export default function App() {
           }}>
             Lesson Leafs
           </button>
-          {view !== 'home' && (
-            <button onClick={() => setView('home')} style={{
-              fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
-              background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-              transition: 'color 0.15s',
-            }}
-            onMouseEnter={e => e.target.style.color = 'var(--ink)'}
-            onMouseLeave={e => e.target.style.color = 'var(--ink-3)'}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            {view !== 'home' && (
+              <button onClick={() => setView('home')} style={{
+                fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
+                background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+                transition: 'color 0.15s',
+              }}
+              onMouseEnter={e => e.target.style.color = 'var(--ink)'}
+              onMouseLeave={e => e.target.style.color = 'var(--ink-3)'}
+              >
+                ← Home
+              </button>
+            )}
+            {store.streak > 0 && (
+              <span title={`${store.streak}-day streak`} style={{
+                fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--ink-3)',
+                display: 'flex', alignItems: 'center', gap: 3,
+              }}>
+                🔥 {store.streak}
+              </span>
+            )}
+            <button
+              onClick={() => setDark(d => !d)}
+              title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+              style={{
+                background: 'none', border: 'none', cursor: 'pointer', padding: 4,
+                fontSize: 16, lineHeight: 1, color: 'var(--ink-3)',
+                transition: 'color 0.15s',
+              }}
             >
-              ← Home
+              {dark ? '☀️' : '🌙'}
             </button>
-          )}
+          </div>
         </div>
       </header>
 
@@ -166,6 +189,7 @@ export default function App() {
           <LessonPlan
             book={activeBook}
             onStatusChange={store.updateModuleStatus}
+            onNotesChange={store.updateModuleNotes}
             onBack={() => setView(searchResults.length > 0 ? 'results' : 'home')}
             isGenerating={generatingId === activeBook.id}
             onLoadMore={() => handleLoadMore(activeBook)}

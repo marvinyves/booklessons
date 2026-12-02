@@ -1,4 +1,8 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
+import confetti from 'canvas-confetti'
+import QuizModal from './QuizModal'
+import QuoteCard from './QuoteCard'
+import { generateQuiz } from '../services/quizService'
 
 const STATUS_CONFIG = {
   not_started: { label: 'Not started', dot: 'var(--border-2)',   text: 'var(--ink-3)', next: 'learning',    nextLabel: 'Mark as Learning' },
@@ -17,17 +21,80 @@ const SECTIONS = [
   { key: 'keyWisdom',            label: 'Key Wisdom' },
 ]
 
-export default function ModuleCard({ module, onStatusChange }) {
+export default function ModuleCard({ module, book, onStatusChange, onNotesChange }) {
   const [expanded, setExpanded] = useState(false)
+  const [notes, setNotes] = useState(module.notes || '')
+  const [quizQuestions, setQuizQuestions] = useState(null)
+  const [quizLoading, setQuizLoading] = useState(false)
+  const [showQuoteCard, setShowQuoteCard] = useState(false)
+  const notesTimer = useRef(null)
   const status = STATUS_CONFIG[module.status] || STATUS_CONFIG.not_started
   const isApplied = module.status === 'applied'
 
-  function cycleStatus(e) {
+  useEffect(() => {
+    setNotes(module.notes || '')
+  }, [module.notes])
+
+  function fireConfetti() {
+    confetti({
+      particleCount: 60,
+      spread: 55,
+      origin: { y: 0.6 },
+      colors: ['#2d9c78', '#5bb89a', '#a8dfd0', '#f5c842'],
+      scalar: 0.85,
+    })
+  }
+
+  async function cycleStatus(e) {
     e.stopPropagation()
-    onStatusChange(module.id, status.next)
+    const nextStatus = status.next
+    if (nextStatus === 'applied') {
+      setQuizLoading(true)
+      try {
+        const questions = await generateQuiz(module)
+        setQuizQuestions(questions)
+      } catch {
+        // quiz failed — just apply directly
+        fireConfetti()
+        onStatusChange(module.id, 'applied')
+      } finally {
+        setQuizLoading(false)
+      }
+      return
+    }
+    onStatusChange(module.id, nextStatus)
+  }
+
+  function handleQuizPass() {
+    setQuizQuestions(null)
+    fireConfetti()
+    onStatusChange(module.id, 'applied')
+  }
+
+  function handleNotesChange(e) {
+    const val = e.target.value
+    setNotes(val)
+    clearTimeout(notesTimer.current)
+    notesTimer.current = setTimeout(() => onNotesChange?.(module.id, val), 600)
   }
 
   return (
+    <>
+    {quizQuestions && (
+      <QuizModal
+        module={module}
+        questions={quizQuestions}
+        onClose={() => setQuizQuestions(null)}
+        onPass={handleQuizPass}
+      />
+    )}
+    {showQuoteCard && (
+      <QuoteCard
+        module={module}
+        book={book}
+        onClose={() => setShowQuoteCard(false)}
+      />
+    )}
     <div style={{
       borderBottom: '1px solid var(--border)',
       background: isApplied ? 'oklch(96.5% 0.010 168 / 0.4)' : 'transparent',
@@ -69,15 +136,16 @@ export default function ModuleCard({ module, onStatusChange }) {
           {/* Status indicator */}
           <button
             onClick={cycleStatus}
+            disabled={quizLoading}
             style={{
               display: 'flex', alignItems: 'center', gap: 5,
-              fontFamily: 'var(--font-sans)', fontSize: 12, color: status.text,
-              background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+              fontFamily: 'var(--font-sans)', fontSize: 12, color: quizLoading ? 'var(--ink-4)' : status.text,
+              background: 'none', border: 'none', cursor: quizLoading ? 'default' : 'pointer', padding: 0,
               transition: 'opacity 0.15s',
             }}
           >
-            <div style={{ width: 7, height: 7, borderRadius: '50%', background: status.dot, flexShrink: 0 }} />
-            {status.label}
+            <div style={{ width: 7, height: 7, borderRadius: '50%', background: quizLoading ? 'var(--border-2)' : status.dot, flexShrink: 0 }} />
+            {quizLoading ? 'Loading quiz…' : status.label}
           </button>
 
           {/* Expand chevron */}
@@ -119,21 +187,78 @@ export default function ModuleCard({ module, onStatusChange }) {
             ) : null
           )}
 
+          {/* Notes field */}
+          <div style={{ marginBottom: 24 }}>
+            <p style={{
+              fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600,
+              color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.09em',
+              marginBottom: 7,
+            }}>
+              Your Notes
+            </p>
+            <textarea
+              value={notes}
+              onChange={handleNotesChange}
+              placeholder="Your thoughts on this module…"
+              rows={3}
+              style={{
+                width: '100%', maxWidth: '60ch',
+                fontFamily: 'var(--font-sans)', fontSize: 13.5, color: 'var(--ink-2)',
+                background: 'var(--cream-2)', border: '1px solid var(--border)',
+                borderRadius: 6, padding: '8px 12px', resize: 'vertical',
+                lineHeight: 1.6, outline: 'none',
+                transition: 'border-color 0.15s',
+              }}
+              onFocus={e => e.target.style.borderColor = 'var(--accent)'}
+              onBlur={e => e.target.style.borderColor = 'var(--border)'}
+              onClick={e => e.stopPropagation()}
+            />
+            {notes && (
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--ink-4)', marginTop: 4 }}>
+                ✓ Saved
+              </p>
+            )}
+          </div>
+
+          {/* Share quote card */}
+          {module.keyWisdom && (
+            <button
+              onClick={e => { e.stopPropagation(); setShowQuoteCard(true) }}
+              style={{
+                marginBottom: 10,
+                fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500,
+                color: 'var(--ink-4)',
+                background: 'none', border: '1px solid var(--border)',
+                cursor: 'pointer', padding: '5px 12px', borderRadius: 6,
+                transition: 'color 0.15s, border-color 0.15s',
+                display: 'flex', alignItems: 'center', gap: 5,
+              }}
+              onMouseEnter={e => { e.currentTarget.style.color = 'var(--ink-2)'; e.currentTarget.style.borderColor = 'var(--border-2)' }}
+              onMouseLeave={e => { e.currentTarget.style.color = 'var(--ink-4)'; e.currentTarget.style.borderColor = 'var(--border)' }}
+            >
+              ✦ Share insight
+            </button>
+          )}
+
           <button
             onClick={(e) => { cycleStatus(e) }}
+            disabled={quizLoading}
             style={{
               marginTop: 4,
               fontFamily: 'var(--font-sans)', fontSize: 12.5, fontWeight: 500,
               color: status.text === 'var(--ink-3)' ? 'var(--accent)' : status.text,
               background: 'none', border: `1px solid ${status.dot === 'var(--border-2)' ? 'var(--border-2)' : status.dot}`,
-              cursor: 'pointer', padding: '6px 14px', borderRadius: 6,
+              cursor: quizLoading ? 'default' : 'pointer',
+              padding: '6px 14px', borderRadius: 6,
+              opacity: quizLoading ? 0.6 : 1,
               transition: 'opacity 0.15s',
             }}
           >
-            {status.nextLabel}
+            {quizLoading ? 'Generating quiz…' : status.nextLabel}
           </button>
         </div>
       )}
     </div>
+    </>
   )
 }
