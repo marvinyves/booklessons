@@ -58,7 +58,7 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: 'Invalid JSON body' })
   }
 
-  const { title, author, summary, half } = body
+  const { title, author, summary, offset = 0 } = body
   if (!title) return res.status(400).json({ error: 'Book title required' })
 
   try {
@@ -67,28 +67,21 @@ module.exports = async function handler(req, res) {
       baseURL: 'https://api.edgeswarm.io/compat/anthropic',
     })
 
-    let userMessage
-    if (half === 2) {
-      userMessage = `Generate the SECOND HALF of a lesson plan for this book — modules 7 through 13 (7 modules total, numbered 7-13):
+    const start = offset + 1
+    const end = offset >= 9 ? 13 : offset + 3
+    const count = end - offset
+
+    const userMessage = `Generate ${count} modules of a lesson plan for this book — modules ${start} through ${end} only (numbered ${start}-${end}):
 
 Title: ${title}
 Author: ${author || 'Unknown'}
 Summary: ${summary || 'No summary available'}
 
-Return only the JSON object with a "modules" array containing exactly 7 modules numbered 7-13.`
-    } else {
-      userMessage = `Generate the FIRST HALF of a lesson plan for this book — modules 1 through 6 (6 modules total, numbered 1-6):
-
-Title: ${title}
-Author: ${author || 'Unknown'}
-Summary: ${summary || 'No summary available'}
-
-Return only the JSON object with a "modules" array containing exactly 6 modules numbered 1-6.`
-    }
+Return only the JSON object with a "modules" array containing exactly ${count} modules numbered ${start}-${end}.`
 
     const message = await client.messages.create({
       model: process.env.SWARM_MODEL,
-      max_tokens: half === 2 ? 5120 : 4096,
+      max_tokens: 2048,
       system: [
         {
           type: 'text',

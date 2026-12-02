@@ -85,7 +85,7 @@ export default function LessonPlan({ book, onStatusChange, onBack, isGenerating,
               />
             ))}
           </div>
-          {modules.length < 7 && onLoadMore && (
+          {modules.length < 12 && onLoadMore && (
             <div style={{ textAlign: 'center', paddingTop: 32 }}>
               <button
                 onClick={onLoadMore}
@@ -98,7 +98,7 @@ export default function LessonPlan({ book, onStatusChange, onBack, isGenerating,
                   transition: 'opacity 0.15s',
                 }}
               >
-                {loadingMore ? 'Loading remaining lessons…' : 'Load remaining lessons →'}
+                {loadingMore ? 'Loading next 3 lessons…' : 'Load next 3 lessons →'}
               </button>
             </div>
           )}

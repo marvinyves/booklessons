@@ -1,6 +1,5 @@
-export async function generateLessonPlan(book, half = null) {
-  const body = { title: book.title, author: book.author, summary: book.summary }
-  if (half) body.half = half
+export async function generateLessonPlan(book, offset = 0) {
+  const body = { title: book.title, author: book.author, summary: book.summary, offset }
 
   const res = await fetch('/api/lesson-plan', {
     method: 'POST',

@@ -52,7 +52,7 @@ export default function App() {
     setGeneratingId(book.id)
 
     try {
-      const modules = await generateLessonPlan(book, 1)
+      const modules = await generateLessonPlan(book, 0)
       store.saveLessonPlan(book.id, modules)
     } catch (err) {
       console.error('Lesson generation failed:', err)
@@ -62,9 +62,10 @@ export default function App() {
   }
 
   async function handleLoadMore(book) {
+    const offset = book.lessonPlan?.modules?.length ?? 0
     setLoadingMoreId(book.id)
     try {
-      const modules = await generateLessonPlan(book, 2)
+      const modules = await generateLessonPlan(book, offset)
       store.appendModules(book.id, modules)
     } catch (err) {
       console.error('Load more failed:', err)
