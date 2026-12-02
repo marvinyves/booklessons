@@ -41,7 +41,9 @@ export default function App() {
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState(null)
   const [generatingId, setGeneratingId] = useState(null)
+  const [generationError, setGenerationError] = useState(null)
   const [loadingMoreId, setLoadingMoreId] = useState(null)
+  const [loadMoreError, setLoadMoreError] = useState(null)
   const [activeBookId, setActiveBookId] = useState(null)
 
   async function handleSearch(query) {
@@ -72,12 +74,14 @@ export default function App() {
     setActiveBookId(book.id)
     setView('lesson')
     setGeneratingId(book.id)
+    setGenerationError(null)
 
     try {
       const modules = await generateLessonPlan(book, 0)
       store.saveLessonPlan(book.id, modules)
     } catch (err) {
       console.error('Lesson generation failed:', err)
+      setGenerationError(err.message || 'Something went wrong')
     } finally {
       setGeneratingId(null)
     }
@@ -86,11 +90,13 @@ export default function App() {
   async function handleLoadMore(book) {
     const offset = book.lessonPlan?.modules?.length ?? 0
     setLoadingMoreId(book.id)
+    setLoadMoreError(null)
     try {
       const modules = await generateLessonPlan(book, offset)
       store.appendModules(book.id, modules)
     } catch (err) {
       console.error('Load more failed:', err)
+      setLoadMoreError(err.message || 'Failed to load next lessons')
     } finally {
       setLoadingMoreId(null)
     }
@@ -106,6 +112,8 @@ export default function App() {
   function handleResume(book) {
     store.setLastAccessed(book.id)
     setActiveBookId(book.id)
+    setGenerationError(null)
+    setLoadMoreError(null)
     setView('lesson')
   }
 
@@ -131,7 +139,7 @@ export default function App() {
           }}>
             Lesson Leafs
           </button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div className="header-nav">
             {view !== 'home' && (
               <button onClick={() => setView('home')} style={{
                 fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
@@ -293,8 +301,12 @@ export default function App() {
             onNotesChange={store.updateModuleNotes}
             onBack={() => setView(searchResults.length > 0 ? 'results' : 'home')}
             isGenerating={generatingId === activeBook.id}
+            generationError={generatingId === null ? generationError : null}
+            onRetry={() => handleBuildPlan(activeBook)}
             onLoadMore={() => handleLoadMore(activeBook)}
             loadingMore={loadingMoreId === activeBook.id}
+            loadMoreError={loadMoreError}
+            onRetryLoadMore={() => handleLoadMore(activeBook)}
           />
         )}
       </main>

@@ -126,13 +126,12 @@ export default function StatsView({ savedBooks, streak, totalModulesDone }) {
               const modules = book.lessonPlan?.modules ?? []
               const applied = modules.filter(m => m.status === 'applied').length
               return (
-                <div key={book.id} style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                <div key={book.id} className="activity-row" style={{
                   padding: '14px 20px',
                   borderBottom: i < recentBooks.length - 1 ? '1px solid var(--border)' : 'none',
                 }}>
-                  <div>
-                    <p style={{ fontFamily: 'var(--font-serif)', fontSize: 14, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 2 }}>
+                  <div className="activity-row-title">
+                    <p style={{ fontFamily: 'var(--font-serif)', fontSize: 14, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {book.title}
                     </p>
                     <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--ink-4)' }}>

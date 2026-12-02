@@ -30,7 +30,39 @@ function StreamingIndicator() {
   )
 }
 
-export default function LessonPlan({ book, onStatusChange, onNotesChange, onBack, isGenerating, onLoadMore, loadingMore }) {
+function ErrorState({ message, onRetry }) {
+  return (
+    <div style={{
+      padding: '48px 24px', display: 'flex', flexDirection: 'column',
+      alignItems: 'center', gap: 16, textAlign: 'center',
+    }}>
+      <div style={{ fontSize: 32, lineHeight: 1 }}>⚠️</div>
+      <div>
+        <p style={{ fontFamily: 'var(--font-serif)', fontSize: 17, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 6 }}>
+          Generation failed
+        </p>
+        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)', maxWidth: '34ch', lineHeight: 1.5 }}>
+          {message || 'Something went wrong generating your lesson plan.'}
+        </p>
+      </div>
+      <button
+        onClick={onRetry}
+        style={{
+          fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 600,
+          color: '#fff', background: 'var(--accent)',
+          border: 'none', borderRadius: 8, padding: '10px 24px',
+          cursor: 'pointer', transition: 'opacity 0.15s',
+        }}
+        onMouseEnter={e => e.target.style.opacity = '0.85'}
+        onMouseLeave={e => e.target.style.opacity = '1'}
+      >
+        Try again
+      </button>
+    </div>
+  )
+}
+
+export default function LessonPlan({ book, onStatusChange, onNotesChange, onBack, isGenerating, generationError, onRetry, onLoadMore, loadingMore, loadMoreError, onRetryLoadMore }) {
   const modules = book?.lessonPlan?.modules || []
   const coverFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(book?.title || '')}&background=d4e8e3&color=1a4a40&size=160&font-size=0.35&bold=true`
 
@@ -76,6 +108,8 @@ export default function LessonPlan({ book, onStatusChange, onNotesChange, onBack
 
       {isGenerating ? (
         <StreamingIndicator />
+      ) : generationError && modules.length === 0 ? (
+        <ErrorState message={generationError} onRetry={onRetry} />
       ) : modules.length > 0 ? (
         <>
           <ProgressBar modules={modules} />
@@ -92,19 +126,38 @@ export default function LessonPlan({ book, onStatusChange, onNotesChange, onBack
           </div>
           {modules.length < 12 && onLoadMore && (
             <div style={{ textAlign: 'center', paddingTop: 32 }}>
-              <button
-                onClick={onLoadMore}
-                disabled={loadingMore}
-                style={{
-                  fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 500,
-                  color: loadingMore ? 'var(--ink-4)' : 'var(--accent)',
-                  background: 'none', border: '1.5px solid currentColor',
-                  borderRadius: 8, padding: '10px 24px', cursor: loadingMore ? 'default' : 'pointer',
-                  transition: 'opacity 0.15s',
-                }}
-              >
-                {loadingMore ? 'Loading next 3 lessons…' : 'Load next 3 lessons →'}
-              </button>
+              {loadMoreError && (
+                <div style={{ marginBottom: 12 }}>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'oklch(45% 0.15 25)', marginBottom: 8 }}>
+                    Failed to load more — {loadMoreError}
+                  </p>
+                  <button
+                    onClick={onRetryLoadMore}
+                    style={{
+                      fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500,
+                      color: 'var(--accent)', background: 'none', border: 'none',
+                      cursor: 'pointer', padding: 0, textDecoration: 'underline',
+                    }}
+                  >
+                    Try again
+                  </button>
+                </div>
+              )}
+              {!loadMoreError && (
+                <button
+                  onClick={onLoadMore}
+                  disabled={loadingMore}
+                  style={{
+                    fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 500,
+                    color: loadingMore ? 'var(--ink-4)' : 'var(--accent)',
+                    background: 'none', border: '1.5px solid currentColor',
+                    borderRadius: 8, padding: '10px 24px', cursor: loadingMore ? 'default' : 'pointer',
+                    transition: 'opacity 0.15s',
+                  }}
+                >
+                  {loadingMore ? 'Loading next 3 lessons…' : 'Load next 3 lessons →'}
+                </button>
+              )}
             </div>
           )}
         </>
