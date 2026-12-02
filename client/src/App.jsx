@@ -13,6 +13,7 @@ import GeneratingOverlay from './components/GeneratingOverlay'
 import LearningScience from './components/LearningScience'
 import Onboarding from './components/Onboarding'
 import StatsView from './components/StatsView'
+import DistillView from './components/DistillView'
 import { CLEAR_THINKING_PREVIEW } from './devPreviewData'
 
 function getDueModules(savedBooks) {
@@ -164,6 +165,18 @@ export default function App() {
                 Stats
               </button>
             )}
+            {store.savedBooks.length > 0 && view !== 'principles' && store.savedBooks.some(b => b.lessonPlan?.modules?.some(m => m.highlights?.length > 0)) && (
+              <button onClick={() => setView('principles')} style={{
+                fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
+                background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+                transition: 'color 0.15s',
+              }}
+              onMouseEnter={e => e.target.style.color = 'var(--ink)'}
+              onMouseLeave={e => e.target.style.color = 'var(--ink-3)'}
+              >
+                Principles
+              </button>
+            )}
             {store.savedBooks.length > 0 && view !== 'library' && (
               <button onClick={() => setView('library')} style={{
                 fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
@@ -276,6 +289,10 @@ export default function App() {
               onBack={() => setView('home')}
             />
           </>
+        )}
+
+        {view === 'principles' && (
+          <DistillView savedBooks={store.savedBooks} />
         )}
 
         {view === 'stats' && (
