@@ -62,7 +62,10 @@ module.exports = async function handler(req, res) {
   if (!title) return res.status(400).json({ error: 'Book title required' })
 
   try {
-    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+    const client = new Anthropic({
+      apiKey: process.env.EDGESWARM_API_KEY,
+      baseURL: 'https://api.edgeswarm.io/compat/anthropic',
+    })
 
     const userMessage = `Generate a 12-13 module lesson plan for this book:
 
