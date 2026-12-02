@@ -56,7 +56,7 @@ function DropdownBook({ book, onBuildPlan, generatingId }) {
   )
 }
 
-export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading }) {
+export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading, autoFocus }) {
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
   const [liveResults, setLiveResults] = useState([])
@@ -116,6 +116,7 @@ export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading
             onBlur={() => setTimeout(() => setFocused(false), 150)}
             onKeyDown={handleKey}
             placeholder="Search by title or author…"
+            autoFocus={autoFocus}
             disabled={loading}
             style={{
               flex: 1, border: 'none', background: 'transparent',

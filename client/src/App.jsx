@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useLessonStore } from './hooks/useLessonStore'
 import { useDarkMode } from './hooks/useDarkMode'
 import { searchBooks } from './services/booksService'
 import { generateLessonPlan } from './services/lessonService'
+import { requestNotificationPermission, scheduleModuleReminders, scheduleDailyDigest } from './services/notifications'
+import NotesSearch from './components/NotesSearch'
+import KindleImport from './components/KindleImport'
 import SearchBar from './components/SearchBar'
 import BookResults from './components/BookResults'
 import LessonPlan from './components/LessonPlan'
@@ -13,6 +16,8 @@ import GeneratingOverlay from './components/GeneratingOverlay'
 import LearningScience from './components/LearningScience'
 import Onboarding from './components/Onboarding'
 import StatsView from './components/StatsView'
+import DistillView from './components/DistillView'
+import StreakBadge from './components/StreakBadge'
 import { CLEAR_THINKING_PREVIEW } from './devPreviewData'
 
 function getDueModules(savedBooks) {
@@ -32,6 +37,36 @@ function getDueModules(savedBooks) {
   return due.sort((a, b) => b.daysSince - a.daysSince).slice(0, 3)
 }
 
+// ── Icons ────────────────────────────────────
+const LogoIcon = () => (
+  <svg viewBox="0 0 28 34" fill="none" stroke="var(--accent)" strokeLinecap="round" strokeLinejoin="round" width="17" height="21">
+    <rect x="1" y="6" width="22" height="27" rx="2.5" strokeWidth="2"/>
+    <line x1="6" y1="6" x2="6" y2="33" strokeWidth="1.5"/>
+    <path d="M16 6 C16 6 16 -3 25 -3 C25 -3 25 6 16 6 Z" strokeWidth="2" strokeLinejoin="round"/>
+    <line x1="16" y1="6" x2="23" y2="0" strokeWidth="1.3"/>
+  </svg>
+)
+const HomeIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" width="22" height="22">
+    <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+  </svg>
+)
+const SearchIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" width="22" height="22">
+    <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+  </svg>
+)
+const LibraryIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" width="22" height="22">
+    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+  </svg>
+)
+const StatsIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" width="22" height="22">
+    <path d="M18 20V10M12 20V4M6 20v-6" />
+  </svg>
+)
+
 export default function App() {
   const store = useLessonStore()
   const [dark, setDark] = useDarkMode()
@@ -41,10 +76,30 @@ export default function App() {
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState(null)
   const [generatingId, setGeneratingId] = useState(null)
+  const [generationError, setGenerationError] = useState(null)
   const [loadingMoreId, setLoadingMoreId] = useState(null)
+  const [loadMoreError, setLoadMoreError] = useState(null)
   const [activeBookId, setActiveBookId] = useState(null)
+  const [searchSheetOpen, setSearchSheetOpen] = useState(false)
+  const [searchSheetTab, setSearchSheetTab] = useState('books') // 'books' | 'notes'
+  const [kindleImportOpen, setKindleImportOpen] = useState(false)
+
+  function handleSearchSheetSearch(query) {
+    setSearchSheetOpen(false)
+    handleSearch(query)
+  }
+
+  function handleSearchSheetBuildPlan(book) {
+    setSearchSheetOpen(false)
+    handleBuildPlan(book)
+  }
 
   async function handleSearch(query) {
+    if (isOffline) {
+      setSearchError('No internet connection. Connect to search for books.')
+      setView('results')
+      return
+    }
     setSearching(true)
     setSearchError(null)
     setSearchResults([])
@@ -53,7 +108,7 @@ export default function App() {
       const results = await searchBooks(query)
       setSearchResults(results)
     } catch (err) {
-      setSearchError('Search failed. Make sure the server is running.')
+      setSearchError(navigator.onLine ? 'Search failed. Make sure the server is running.' : 'No internet connection.')
     } finally {
       setSearching(false)
     }
@@ -72,12 +127,16 @@ export default function App() {
     setActiveBookId(book.id)
     setView('lesson')
     setGeneratingId(book.id)
+    setGenerationError(null)
 
     try {
       const modules = await generateLessonPlan(book, 0)
       store.saveLessonPlan(book.id, modules)
     } catch (err) {
       console.error('Lesson generation failed:', err)
+      setGenerationError(
+        !navigator.onLine ? 'No internet connection. Connect to generate a lesson plan.' : (err.message || 'Something went wrong')
+      )
     } finally {
       setGeneratingId(null)
     }
@@ -86,11 +145,13 @@ export default function App() {
   async function handleLoadMore(book) {
     const offset = book.lessonPlan?.modules?.length ?? 0
     setLoadingMoreId(book.id)
+    setLoadMoreError(null)
     try {
       const modules = await generateLessonPlan(book, offset)
       store.appendModules(book.id, modules)
     } catch (err) {
       console.error('Load more failed:', err)
+      setLoadMoreError(err.message || 'Failed to load next lessons')
     } finally {
       setLoadingMoreId(null)
     }
@@ -106,7 +167,61 @@ export default function App() {
   function handleResume(book) {
     store.setLastAccessed(book.id)
     setActiveBookId(book.id)
+    setGenerationError(null)
+    setLoadMoreError(null)
     setView('lesson')
+  }
+
+  // Request notification permission once on mount (no-op on web)
+  useEffect(() => { requestNotificationPermission() }, [])
+
+  // Reschedule daily digest whenever books or streak changes
+  useEffect(() => {
+    scheduleDailyDigest(store.savedBooks, store.streak)
+  }, [store.savedBooks, store.streak])
+
+  // Offline detection
+  const [isOffline, setIsOffline] = useState(!navigator.onLine)
+  useEffect(() => {
+    const goOnline = () => setIsOffline(false)
+    const goOffline = () => setIsOffline(true)
+    window.addEventListener('online', goOnline)
+    window.addEventListener('offline', goOffline)
+    return () => { window.removeEventListener('online', goOnline); window.removeEventListener('offline', goOffline) }
+  }, [])
+
+  function handleKindleImport(bookId, highlights, notes) {
+    const book = store.getBook(bookId)
+    if (!book?.lessonPlan) return
+    // Add a dedicated "Kindle Highlights" module if it doesn't exist yet
+    const existingKindle = book.lessonPlan.modules.find(m => m.id === `kindle-${bookId}`)
+    if (!existingKindle) {
+      store.appendModules(bookId, [{
+        id: `kindle-${bookId}`,
+        number: (book.lessonPlan.modules.length + 1),
+        title: 'Kindle Highlights',
+        summary: 'Highlights imported from your Kindle device.',
+        keyIdeas: [],
+        activities: [],
+        status: 'learning',
+        highlights: highlights,
+        notes: notes.join('\n\n'),
+      }])
+    } else {
+      const merged = [...new Set([...existingKindle.highlights || [], ...highlights])]
+      store.updateModuleHighlights(bookId, existingKindle.id, merged)
+    }
+  }
+
+  async function handleModuleStatusChange(bookId, moduleId, status) {
+    store.updateModuleStatus(bookId, moduleId, status)
+    if (status === 'applied') {
+      const book = store.getBook(bookId)
+      const module = book?.lessonPlan?.modules?.find(m => m.id === moduleId)
+      if (book && module) {
+        await scheduleModuleReminders(`${bookId}-${moduleId}`, book.title, module.title)
+      }
+    }
   }
 
   const activeBook = store.getBook(activeBookId)
@@ -114,26 +229,96 @@ export default function App() {
   const generatingBook = generatingId ? store.getBook(generatingId) : null
   const dueModules = getDueModules(store.savedBooks)
 
+  const activeTab = searchSheetOpen ? 'search'
+    : view === 'library' ? 'library'
+    : view === 'stats' ? 'stats'
+    : 'home'
+
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
+      {isOffline && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100,
+          background: 'oklch(38% 0.08 55)',
+          color: 'oklch(96% 0.01 75)',
+          fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500,
+          padding: '8px 16px', textAlign: 'center',
+          letterSpacing: '0.01em',
+        }}>
+          You're offline — your saved books are still available
+        </div>
+      )}
       {generatingBook && <GeneratingOverlay book={generatingBook} />}
-      <header style={{
+
+      {/* Search bottom sheet */}
+      {kindleImportOpen && (
+        <KindleImport
+          savedBooks={store.savedBooks}
+          onImport={handleKindleImport}
+          onClose={() => setKindleImportOpen(false)}
+        />
+      )}
+
+      {searchSheetOpen && (
+        <>
+          <div className="search-sheet-backdrop" onClick={() => setSearchSheetOpen(false)} />
+          <div className="search-sheet">
+            <div className="search-sheet-handle" />
+            {/* Tab switcher */}
+            <div style={{ display: 'flex', gap: 4, marginBottom: 16, background: 'var(--cream-3)', borderRadius: 8, padding: 3 }}>
+              {['books', 'notes'].map(tab => (
+                <button
+                  key={tab}
+                  onClick={() => setSearchSheetTab(tab)}
+                  style={{
+                    flex: 1, fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500,
+                    background: searchSheetTab === tab ? 'var(--cream)' : 'transparent',
+                    color: searchSheetTab === tab ? 'var(--ink)' : 'var(--ink-4)',
+                    border: 'none', cursor: 'pointer', padding: '7px 0', borderRadius: 6,
+                    boxShadow: searchSheetTab === tab ? '0 1px 4px oklch(18% 0.015 65 / 0.08)' : 'none',
+                    transition: 'all 0.15s', textTransform: 'capitalize',
+                  }}
+                >
+                  {tab === 'books' ? '📚 Books' : '✦ My Notes'}
+                </button>
+              ))}
+            </div>
+            {searchSheetTab === 'books' ? (
+              <SearchBar
+                onSearch={handleSearchSheetSearch}
+                onBuildPlan={handleSearchSheetBuildPlan}
+                generatingId={generatingId}
+                loading={searching}
+                autoFocus
+              />
+            ) : (
+              <NotesSearch
+                savedBooks={store.savedBooks}
+                onResume={(book) => { setSearchSheetOpen(false); handleResume(book) }}
+              />
+            )}
+          </div>
+        </>
+      )}
+
+      <header className={`app-header${isOffline ? ' offline-header-offset' : ''}`} style={{
         borderBottom: '1px solid var(--border)',
         position: 'sticky', top: 0, zIndex: 10,
-        background: 'oklch(97.5% 0.006 75 / 0.96)',
         backdropFilter: 'blur(8px)',
       }}>
         <div style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: '0 var(--page-padding)', height: 'var(--header-h)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <button onClick={() => setView('home')} style={{
+          <button onClick={() => { setView('home'); setSearchSheetOpen(false) }} style={{
+            display: 'flex', alignItems: 'center', gap: 8,
             fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 500,
             color: 'var(--ink)', background: 'none', border: 'none', cursor: 'pointer',
             letterSpacing: '-0.01em', padding: 0,
           }}>
-            Lesson Leafs
+            <LogoIcon />
+            Lesson Leaf
           </button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div className="header-nav">
             {view !== 'home' && (
-              <button onClick={() => setView('home')} style={{
+              <button onClick={() => setView('home')} className="header-nav-link" style={{
                 fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
                 background: 'none', border: 'none', cursor: 'pointer', padding: 0,
                 transition: 'color 0.15s',
@@ -145,7 +330,7 @@ export default function App() {
               </button>
             )}
             {store.savedBooks.length > 0 && view !== 'stats' && (
-              <button onClick={() => setView('stats')} style={{
+              <button onClick={() => setView('stats')} className="header-nav-link" style={{
                 fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
                 background: 'none', border: 'none', cursor: 'pointer', padding: 0,
                 transition: 'color 0.15s',
@@ -156,8 +341,20 @@ export default function App() {
                 Stats
               </button>
             )}
+            {store.savedBooks.length > 0 && view !== 'principles' && store.savedBooks.some(b => b.lessonPlan?.modules?.some(m => m.highlights?.length > 0)) && (
+              <button onClick={() => setView('principles')} className="header-nav-link" style={{
+                fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
+                background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+                transition: 'color 0.15s',
+              }}
+              onMouseEnter={e => e.target.style.color = 'var(--ink)'}
+              onMouseLeave={e => e.target.style.color = 'var(--ink-3)'}
+              >
+                Principles
+              </button>
+            )}
             {store.savedBooks.length > 0 && view !== 'library' && (
-              <button onClick={() => setView('library')} style={{
+              <button onClick={() => setView('library')} className="header-nav-link" style={{
                 fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
                 background: 'none', border: 'none', cursor: 'pointer', padding: 0,
                 transition: 'color 0.15s',
@@ -168,14 +365,7 @@ export default function App() {
                 Library
               </button>
             )}
-            {store.streak > 0 && (
-              <span title={`${store.streak}-day streak`} style={{
-                fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--ink-3)',
-                display: 'flex', alignItems: 'center', gap: 3,
-              }}>
-                🔥 {store.streak}
-              </span>
-            )}
+            {store.streak > 0 && <StreakBadge streak={store.streak} />}
             <button
               onClick={() => setDark(d => !d)}
               title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -203,7 +393,9 @@ export default function App() {
               </p>
               {store.savedBooks.length === 0 ? <Onboarding /> : <LearningScience />}
             </div>
-            <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} />
+            <div className="desktop-search-only">
+              <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} />
+            </div>
             {store.savedBooks.length > 0 && <AuthorTicker />}
             {dueModules.length > 0 && (
               <div style={{ marginTop: 48 }}>
@@ -270,6 +462,10 @@ export default function App() {
           </>
         )}
 
+        {view === 'principles' && (
+          <DistillView savedBooks={store.savedBooks} />
+        )}
+
         {view === 'stats' && (
           <StatsView
             savedBooks={store.savedBooks}
@@ -283,34 +479,53 @@ export default function App() {
             savedBooks={store.savedBooks}
             onResume={handleResume}
             onRemove={store.removeBook}
+            onKindleImport={() => setKindleImportOpen(true)}
           />
         )}
 
         {view === 'lesson' && activeBook && (
           <LessonPlan
             book={activeBook}
-            onStatusChange={store.updateModuleStatus}
+            onStatusChange={(bookId, moduleId, status) => handleModuleStatusChange(bookId, moduleId, status)}
             onNotesChange={store.updateModuleNotes}
+            onHighlightsChange={store.updateModuleHighlights}
             onBack={() => setView(searchResults.length > 0 ? 'results' : 'home')}
             isGenerating={generatingId === activeBook.id}
+            generationError={generatingId === null ? generationError : null}
+            onRetry={() => handleBuildPlan(activeBook)}
             onLoadMore={() => handleLoadMore(activeBook)}
             loadingMore={loadingMoreId === activeBook.id}
+            loadMoreError={loadMoreError}
+            onRetryLoadMore={() => handleLoadMore(activeBook)}
           />
         )}
       </main>
-      <footer style={{
-        borderTop: '1px solid var(--border)',
-        padding: '20px var(--page-padding)',
-        display: 'flex', justifyContent: 'center',
-      }}>
-        <p style={{
-          fontFamily: 'var(--font-sans)', fontSize: 12.5,
-          color: 'var(--ink-4)', display: 'flex', alignItems: 'center', gap: 6,
-        }}>
-          <span style={{ fontSize: 15 }}>🦜</span>
-          Made by Marvin
-        </p>
-      </footer>
+
+      {/* Mobile bottom nav */}
+      <nav className="bottom-nav">
+        {[
+          { id: 'home',    label: 'Home',    Icon: HomeIcon },
+          { id: 'search',  label: 'Search',  Icon: SearchIcon },
+          { id: 'library', label: 'Library', Icon: LibraryIcon },
+          { id: 'stats',   label: 'Stats',   Icon: StatsIcon },
+        ].map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            className={`bottom-nav-tab${activeTab === id ? ' active' : ''}`}
+            onClick={() => {
+              if (id === 'search') {
+                setSearchSheetOpen(s => !s)
+              } else {
+                setSearchSheetOpen(false)
+                setView(id)
+              }
+            }}
+          >
+            <Icon />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   )
 }

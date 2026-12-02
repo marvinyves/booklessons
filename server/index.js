@@ -7,6 +7,7 @@ import { existsSync } from 'fs'
 import booksRouter from './routes/books.js'
 import lessonsRouter from './routes/lessons.js'
 import quizRouter from './routes/quiz.js'
+import distillRouter from './routes/distill.js'
 
 dotenv.config()
 
@@ -20,6 +21,7 @@ app.use(express.json())
 app.use('/api/books', booksRouter)
 app.use('/api/lesson-plan', lessonsRouter)
 app.use('/api/quiz', quizRouter)
+app.use('/api/distill', distillRouter)
 
 // Serve built frontend in production
 const distPath = join(__dirname, '../client/dist')

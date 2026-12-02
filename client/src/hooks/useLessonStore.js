@@ -101,6 +101,24 @@ export function useLessonStore() {
     })
   }
 
+  function updateModuleHighlights(bookId, moduleId, highlights) {
+    setSession((prev) => ({
+      ...prev,
+      savedBooks: prev.savedBooks.map((b) => {
+        if (b.id !== bookId || !b.lessonPlan) return b
+        return {
+          ...b,
+          lessonPlan: {
+            ...b.lessonPlan,
+            modules: b.lessonPlan.modules.map((m) =>
+              m.id === moduleId ? { ...m, highlights } : m
+            ),
+          },
+        }
+      }),
+    }))
+  }
+
   function updateModuleNotes(bookId, moduleId, notes) {
     setSession((prev) => ({
       ...prev,
@@ -155,6 +173,7 @@ export function useLessonStore() {
     appendModules,
     updateModuleStatus,
     updateModuleNotes,
+    updateModuleHighlights,
     setLastAccessed,
     getBook,
   }
