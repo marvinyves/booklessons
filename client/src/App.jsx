@@ -236,10 +236,9 @@ export default function App() {
         </>
       )}
 
-      <header className={isOffline ? 'offline-header-offset' : ''} style={{
+      <header className={`app-header${isOffline ? ' offline-header-offset' : ''}`} style={{
         borderBottom: '1px solid var(--border)',
         position: 'sticky', top: 0, zIndex: 10,
-        background: 'oklch(97.5% 0.006 75 / 0.96)',
         backdropFilter: 'blur(8px)',
       }}>
         <div style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: '0 var(--page-padding)', height: 'var(--header-h)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
