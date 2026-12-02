@@ -7,6 +7,7 @@ import SearchBar from './components/SearchBar'
 import BookResults from './components/BookResults'
 import LessonPlan from './components/LessonPlan'
 import SavedLibrary from './components/SavedLibrary'
+import LibraryView from './components/LibraryView'
 import AuthorTicker from './components/AuthorTicker'
 import GeneratingOverlay from './components/GeneratingOverlay'
 import LearningScience from './components/LearningScience'
@@ -123,6 +124,18 @@ export default function App() {
                 ← Home
               </button>
             )}
+            {store.savedBooks.length > 0 && view !== 'library' && (
+              <button onClick={() => setView('library')} style={{
+                fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
+                background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+                transition: 'color 0.15s',
+              }}
+              onMouseEnter={e => e.target.style.color = 'var(--ink)'}
+              onMouseLeave={e => e.target.style.color = 'var(--ink-3)'}
+              >
+                Library
+              </button>
+            )}
             {store.streak > 0 && (
               <span title={`${store.streak}-day streak`} style={{
                 fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--ink-3)',
@@ -163,7 +176,7 @@ export default function App() {
             <SavedLibrary
               savedBooks={store.savedBooks}
               onResume={handleResume}
-              onRemove={store.removeBook}
+              onViewLibrary={() => setView('library')}
             />
           </>
         )}
@@ -183,6 +196,14 @@ export default function App() {
               onBack={() => setView('home')}
             />
           </>
+        )}
+
+        {view === 'library' && (
+          <LibraryView
+            savedBooks={store.savedBooks}
+            onResume={handleResume}
+            onRemove={store.removeBook}
+          />
         )}
 
         {view === 'lesson' && activeBook && (

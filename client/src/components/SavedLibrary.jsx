@@ -1,10 +1,9 @@
-import { useState } from 'react'
-
 function getProgress(book) {
-  if (!book.lessonPlan) return { done: 0, total: 0 }
+  if (!book.lessonPlan) return { done: 0, total: 0, pct: 0 }
   const total = book.lessonPlan.modules.length
-  const done = book.lessonPlan.modules.filter((m) => m.status === 'applied' || m.status === 'practiced').length
-  return { done, total }
+  const done = book.lessonPlan.modules.filter((m) => m.status === 'applied').length
+  const pct = total ? Math.round((done / total) * 100) : 0
+  return { done, total, pct }
 }
 
 function formatDate(iso) {
@@ -18,108 +17,85 @@ function formatDate(iso) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
-export default function SavedLibrary({ savedBooks, onResume, onRemove }) {
-  const [sort, setSort] = useState('recent')
+const coverFallback = (title) =>
+  `https://ui-avatars.com/api/?name=${encodeURIComponent(title)}&background=d4e8e3&color=1a4a40&size=64&font-size=0.35&bold=true`
 
+export default function SavedLibrary({ savedBooks, onResume, onViewLibrary }) {
   if (savedBooks.length === 0) return null
 
-  const sorted = [...savedBooks].sort((a, b) => {
-    if (sort === 'recent') return new Date(b.lastAccessedAt) - new Date(a.lastAccessedAt)
-    if (sort === 'progress') {
-      const pa = getProgress(a), pb = getProgress(b)
-      return (pb.total ? pb.done / pb.total : 0) - (pa.total ? pa.done / pa.total : 0)
-    }
-    return a.title.localeCompare(b.title)
-  })
-
-  const coverFallback = (title) =>
-    `https://ui-avatars.com/api/?name=${encodeURIComponent(title)}&background=d4e8e3&color=1a4a40&size=64&font-size=0.35&bold=true`
+  const recent = [...savedBooks]
+    .sort((a, b) => new Date(b.lastAccessedAt) - new Date(a.lastAccessedAt))
+    .slice(0, 3)
 
   return (
-    <div style={{ marginTop: 56 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 20 }}>
-        <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.01em' }}>
-          My Library
+    <div style={{ marginTop: 48 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 16 }}>
+        <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.01em' }}>
+          Continue reading
         </h2>
-        <select
-          value={sort}
-          onChange={(e) => setSort(e.target.value)}
-          style={{
-            fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--ink-3)',
-            background: 'transparent', border: 'none', cursor: 'pointer',
-            outline: 'none', padding: 0,
-          }}
-        >
-          <option value="recent">Recent</option>
-          <option value="progress">Progress</option>
-          <option value="title">A–Z</option>
-        </select>
+        {savedBooks.length > 0 && (
+          <button onClick={onViewLibrary} style={{
+            fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--accent)',
+            background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+          }}>
+            All {savedBooks.length} books →
+          </button>
+        )}
       </div>
 
-      <div>
-        {sorted.map((book) => {
-          const { done, total } = getProgress(book)
-          const pct = total ? Math.round((done / total) * 100) : 0
-
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+        {recent.map((book) => {
+          const { done, total, pct } = getProgress(book)
           return (
-            <div key={book.id} style={{
-              display: 'flex', alignItems: 'center', gap: 16,
-              padding: '14px 0',
-              borderBottom: '1px solid var(--border)',
-            }}>
+            <button
+              key={book.id}
+              onClick={() => onResume(book)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 14,
+                padding: '12px 0',
+                borderBottom: '1px solid var(--border)',
+                background: 'none', border: 'none', borderBottom: '1px solid var(--border)',
+                cursor: 'pointer', textAlign: 'left', width: '100%',
+                transition: 'opacity 0.15s',
+              }}
+              onMouseEnter={e => e.currentTarget.style.opacity = '0.7'}
+              onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+            >
               <img
                 src={book.coverImage || coverFallback(book.title)}
                 alt={book.title}
                 onError={(e) => { e.target.src = coverFallback(book.title) }}
-                style={{ width: 40, height: 56, objectFit: 'cover', borderRadius: 3, flexShrink: 0, background: 'var(--cream-3)' }}
+                style={{ width: 36, height: 50, objectFit: 'cover', borderRadius: 3, flexShrink: 0, background: 'var(--cream-3)' }}
               />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{
-                  fontFamily: 'var(--font-serif)', fontSize: 15, fontWeight: 400,
+                  fontFamily: 'var(--font-serif)', fontSize: 14.5, fontWeight: 400,
                   color: 'var(--ink)', letterSpacing: '-0.01em',
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                  marginBottom: 3,
+                  marginBottom: 4,
                 }}>
                   {book.title}
                 </p>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   {total > 0 ? (
                     <>
-                      <div style={{ width: 80, height: 2, background: 'var(--cream-3)', borderRadius: 1 }}>
-                        <div style={{ width: `${pct}%`, height: '100%', background: 'var(--accent)', borderRadius: 1, transition: 'width 0.3s' }} />
+                      <div style={{ width: 72, height: 2, background: 'var(--cream-3)', borderRadius: 1 }}>
+                        <div style={{ width: `${pct}%`, height: '100%', background: 'var(--accent)', borderRadius: 1 }} />
                       </div>
-                      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--ink-4)' }}>
-                        {done}/{total}
+                      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--ink-4)' }}>
+                        {done}/{total} mastered
                       </span>
                     </>
                   ) : (
-                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--ink-4)' }}>No plan yet</span>
+                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--ink-4)' }}>No plan yet</span>
                   )}
-                  <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--ink-4)' }}>
+                  <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--ink-4)' }}>
                     · {formatDate(book.lastAccessedAt)}
                   </span>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-                <button onClick={() => onResume(book)} style={{
-                  fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500,
-                  color: 'var(--accent)', background: 'var(--accent-light)',
-                  border: 'none', cursor: 'pointer', padding: '5px 12px', borderRadius: 5,
-                }}>
-                  Resume
-                </button>
-                <button onClick={() => onRemove(book.id)} style={{
-                  fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--ink-4)',
-                  background: 'none', border: 'none', cursor: 'pointer', padding: '5px 8px',
-                  transition: 'color 0.15s',
-                }}
-                onMouseEnter={e => e.target.style.color = 'oklch(45% 0.15 25)'}
-                onMouseLeave={e => e.target.style.color = 'var(--ink-4)'}
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
+              <span style={{ color: 'var(--ink-4)', fontSize: 12, flexShrink: 0 }}>→</span>
+            </button>
           )
         })}
       </div>
