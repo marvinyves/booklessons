@@ -14,6 +14,7 @@ import LearningScience from './components/LearningScience'
 import Onboarding from './components/Onboarding'
 import StatsView from './components/StatsView'
 import DistillView from './components/DistillView'
+import StreakBadge from './components/StreakBadge'
 import { CLEAR_THINKING_PREVIEW } from './devPreviewData'
 
 function getDueModules(savedBooks) {
@@ -189,14 +190,7 @@ export default function App() {
                 Library
               </button>
             )}
-            {store.streak > 0 && (
-              <span title={`${store.streak}-day streak`} style={{
-                fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--ink-3)',
-                display: 'flex', alignItems: 'center', gap: 3,
-              }}>
-                🔥 {store.streak}
-              </span>
-            )}
+            {store.streak > 0 && <StreakBadge streak={store.streak} />}
             <button
               onClick={() => setDark(d => !d)}
               title={dark ? 'Switch to light mode' : 'Switch to dark mode'}

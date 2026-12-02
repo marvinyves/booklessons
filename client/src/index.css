@@ -74,6 +74,34 @@ html[data-theme="dark"] {
   color-scheme: dark;
 }
 
+/* ── Streak animations ────────────────────── */
+@keyframes streak-flame-idle {
+  0%, 100% { transform: scale(1) rotate(-3deg); }
+  50%       { transform: scale(1.12) rotate(3deg); }
+}
+@keyframes streak-flame-burst {
+  0%   { transform: scale(1); }
+  25%  { transform: scale(1.6) rotate(-8deg); }
+  60%  { transform: scale(0.9) rotate(5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes streak-num-pop {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.55) rotate(-6deg); }
+  65%  { transform: scale(0.92) rotate(3deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes streak-particle {
+  0%   { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: var(--tx) scale(0); }
+}
+@keyframes streak-toast {
+  0%   { opacity: 0; transform: translateY(6px) scale(0.95); }
+  15%  { opacity: 1; transform: translateY(0) scale(1); }
+  75%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-4px); }
+}
+
 * { box-sizing: border-box; }
 
 body {
