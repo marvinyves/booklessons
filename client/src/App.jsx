@@ -19,6 +19,7 @@ export default function App() {
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState(null)
   const [generatingId, setGeneratingId] = useState(null)
+  const [loadingMoreId, setLoadingMoreId] = useState(null)
   const [activeBookId, setActiveBookId] = useState(null)
 
   async function handleSearch(query) {
@@ -51,12 +52,24 @@ export default function App() {
     setGeneratingId(book.id)
 
     try {
-      const modules = await generateLessonPlan(book)
+      const modules = await generateLessonPlan(book, 1)
       store.saveLessonPlan(book.id, modules)
     } catch (err) {
       console.error('Lesson generation failed:', err)
     } finally {
       setGeneratingId(null)
+    }
+  }
+
+  async function handleLoadMore(book) {
+    setLoadingMoreId(book.id)
+    try {
+      const modules = await generateLessonPlan(book, 2)
+      store.appendModules(book.id, modules)
+    } catch (err) {
+      console.error('Load more failed:', err)
+    } finally {
+      setLoadingMoreId(null)
     }
   }
 
@@ -154,6 +167,8 @@ export default function App() {
             onStatusChange={store.updateModuleStatus}
             onBack={() => setView(searchResults.length > 0 ? 'results' : 'home')}
             isGenerating={generatingId === activeBook.id}
+            onLoadMore={() => handleLoadMore(activeBook)}
+            loadingMore={loadingMoreId === activeBook.id}
           />
         )}
       </main>

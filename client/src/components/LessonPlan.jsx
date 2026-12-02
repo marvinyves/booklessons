@@ -29,7 +29,7 @@ function StreamingIndicator() {
   )
 }
 
-export default function LessonPlan({ book, onStatusChange, onBack, isGenerating }) {
+export default function LessonPlan({ book, onStatusChange, onBack, isGenerating, onLoadMore, loadingMore }) {
   const modules = book?.lessonPlan?.modules || []
   const coverFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(book?.title || '')}&background=d4e8e3&color=1a4a40&size=160&font-size=0.35&bold=true`
 
@@ -85,6 +85,23 @@ export default function LessonPlan({ book, onStatusChange, onBack, isGenerating 
               />
             ))}
           </div>
+          {modules.length < 7 && onLoadMore && (
+            <div style={{ textAlign: 'center', paddingTop: 32 }}>
+              <button
+                onClick={onLoadMore}
+                disabled={loadingMore}
+                style={{
+                  fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 500,
+                  color: loadingMore ? 'var(--ink-4)' : 'var(--accent)',
+                  background: 'none', border: '1.5px solid currentColor',
+                  borderRadius: 8, padding: '10px 24px', cursor: loadingMore ? 'default' : 'pointer',
+                  transition: 'opacity 0.15s',
+                }}
+              >
+                {loadingMore ? 'Loading remaining lessons…' : 'Load remaining lessons →'}
+              </button>
+            </div>
+          )}
         </>
       ) : null}
     </div>

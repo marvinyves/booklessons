@@ -74,6 +74,17 @@ export function useLessonStore() {
     }))
   }
 
+  function appendModules(bookId, newModules) {
+    setSession((prev) => ({
+      ...prev,
+      savedBooks: prev.savedBooks.map((b) =>
+        b.id === bookId && b.lessonPlan
+          ? { ...b, lessonPlan: { ...b.lessonPlan, modules: [...b.lessonPlan.modules, ...newModules] } }
+          : b
+      ),
+    }))
+  }
+
   function setLastAccessed(bookId) {
     setSession((prev) => ({
       ...prev,
@@ -94,6 +105,7 @@ export function useLessonStore() {
     addBook,
     removeBook,
     saveLessonPlan,
+    appendModules,
     updateModuleStatus,
     setLastAccessed,
     getBook,
