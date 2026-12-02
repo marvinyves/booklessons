@@ -76,7 +76,7 @@ Summary: ${summary || 'No summary available'}
 Return only the JSON object with a "modules" array.`
 
     const message = await client.messages.create({
-      model: 'claude-sonnet-4-6',
+      model: process.env.SWARM_MODEL,
       max_tokens: 8192,
       system: [
         {
