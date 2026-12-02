@@ -1,3 +1,5 @@
+import BookCover from './BookCover'
+
 function getProgress(book) {
   if (!book.lessonPlan) return { done: 0, total: 0, pct: 0 }
   const total = book.lessonPlan.modules.length
@@ -16,9 +18,6 @@ function formatDate(iso) {
   if (diffDays < 7) return `${diffDays}d ago`
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
-
-const coverFallback = (title) =>
-  `https://ui-avatars.com/api/?name=${encodeURIComponent(title)}&background=d4e8e3&color=1a4a40&size=64&font-size=0.35&bold=true`
 
 export default function SavedLibrary({ savedBooks, onResume, onViewLibrary }) {
   if (savedBooks.length === 0) return null
@@ -61,11 +60,10 @@ export default function SavedLibrary({ savedBooks, onResume, onViewLibrary }) {
               onMouseEnter={e => e.currentTarget.style.opacity = '0.7'}
               onMouseLeave={e => e.currentTarget.style.opacity = '1'}
             >
-              <img
-                src={book.coverImage || coverFallback(book.title)}
-                alt={book.title}
-                onError={(e) => { e.target.src = coverFallback(book.title) }}
-                style={{ width: 36, height: 50, objectFit: 'cover', borderRadius: 3, flexShrink: 0, background: 'var(--cream-3)' }}
+              <BookCover
+                src={book.coverImage}
+                title={book.title}
+                style={{ width: 36, height: 50, borderRadius: 3, flexShrink: 0 }}
               />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{
