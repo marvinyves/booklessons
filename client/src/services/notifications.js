@@ -1,0 +1,73 @@
+import { LocalNotifications } from '@capacitor/local-notifications'
+import { Capacitor } from '@capacitor/core'
+
+const isNative = () => Capacitor.isNativePlatform()
+
+// SRS intervals in days after a module is first studied
+const SRS_DAYS = [1, 3, 7, 14, 30]
+
+export async function requestNotificationPermission() {
+  if (!isNative()) return false
+  const { display } = await LocalNotifications.requestPermissions()
+  return display === 'granted'
+}
+
+export async function checkNotificationPermission() {
+  if (!isNative()) return false
+  const { display } = await LocalNotifications.checkPermissions()
+  return display === 'granted'
+}
+
+// Schedule SRS reminders for a book module that was just studied
+// moduleId: unique string, bookTitle: display name, moduleTitle: lesson name
+export async function scheduleModuleReminders(moduleId, bookTitle, moduleTitle) {
+  if (!isNative()) return
+  const hasPermission = await checkNotificationPermission()
+  if (!hasPermission) return
+
+  // Cancel any existing reminders for this module first
+  await cancelModuleReminders(moduleId)
+
+  const now = Date.now()
+  const notifications = SRS_DAYS.map((days, i) => {
+    const at = new Date(now + days * 24 * 60 * 60 * 1000)
+    // Fire at 9am on the target day
+    at.setHours(9, 0, 0, 0)
+    return {
+      id: notifId(moduleId, i),
+      title: 'Time to review 📖',
+      body: `${bookTitle} · ${moduleTitle}`,
+      schedule: { at },
+      smallIcon: 'ic_launcher_foreground',
+      extra: { moduleId, bookTitle, moduleTitle },
+    }
+  })
+
+  await LocalNotifications.schedule({ notifications })
+}
+
+export async function cancelModuleReminders(moduleId) {
+  if (!isNative()) return
+  const pending = await LocalNotifications.getPending()
+  const toCancel = pending.notifications
+    .filter(n => n.extra?.moduleId === moduleId)
+    .map(n => ({ id: n.id }))
+  if (toCancel.length) await LocalNotifications.cancel({ notifications: toCancel })
+}
+
+export async function cancelAllReminders() {
+  if (!isNative()) return
+  const pending = await LocalNotifications.getPending()
+  if (pending.notifications.length) {
+    await LocalNotifications.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) })
+  }
+}
+
+// Deterministic numeric ID: hash moduleId + interval index into a 32-bit int
+function notifId(moduleId, index) {
+  let h = 0
+  for (let i = 0; i < moduleId.length; i++) {
+    h = (Math.imul(31, h) + moduleId.charCodeAt(i)) | 0
+  }
+  return Math.abs(h) * 10 + index
+}

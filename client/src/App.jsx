@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useLessonStore } from './hooks/useLessonStore'
 import { useDarkMode } from './hooks/useDarkMode'
 import { searchBooks } from './services/booksService'
 import { generateLessonPlan } from './services/lessonService'
+import { requestNotificationPermission, scheduleModuleReminders } from './services/notifications'
 import SearchBar from './components/SearchBar'
 import BookResults from './components/BookResults'
 import LessonPlan from './components/LessonPlan'
@@ -90,6 +91,11 @@ export default function App() {
   }
 
   async function handleSearch(query) {
+    if (isOffline) {
+      setSearchError('No internet connection. Connect to search for books.')
+      setView('results')
+      return
+    }
     setSearching(true)
     setSearchError(null)
     setSearchResults([])
@@ -98,7 +104,7 @@ export default function App() {
       const results = await searchBooks(query)
       setSearchResults(results)
     } catch (err) {
-      setSearchError('Search failed. Make sure the server is running.')
+      setSearchError(navigator.onLine ? 'Search failed. Make sure the server is running.' : 'No internet connection.')
     } finally {
       setSearching(false)
     }
@@ -124,7 +130,9 @@ export default function App() {
       store.saveLessonPlan(book.id, modules)
     } catch (err) {
       console.error('Lesson generation failed:', err)
-      setGenerationError(err.message || 'Something went wrong')
+      setGenerationError(
+        !navigator.onLine ? 'No internet connection. Connect to generate a lesson plan.' : (err.message || 'Something went wrong')
+      )
     } finally {
       setGeneratingId(null)
     }
@@ -160,6 +168,30 @@ export default function App() {
     setView('lesson')
   }
 
+  // Request notification permission once on mount (no-op on web)
+  useEffect(() => { requestNotificationPermission() }, [])
+
+  // Offline detection
+  const [isOffline, setIsOffline] = useState(!navigator.onLine)
+  useEffect(() => {
+    const goOnline = () => setIsOffline(false)
+    const goOffline = () => setIsOffline(true)
+    window.addEventListener('online', goOnline)
+    window.addEventListener('offline', goOffline)
+    return () => { window.removeEventListener('online', goOnline); window.removeEventListener('offline', goOffline) }
+  }, [])
+
+  async function handleModuleStatusChange(bookId, moduleId, status) {
+    store.updateModuleStatus(bookId, moduleId, status)
+    if (status === 'applied') {
+      const book = store.getBook(bookId)
+      const module = book?.lessonPlan?.modules?.find(m => m.id === moduleId)
+      if (book && module) {
+        await scheduleModuleReminders(`${bookId}-${moduleId}`, book.title, module.title)
+      }
+    }
+  }
+
   const activeBook = store.getBook(activeBookId)
 
   const generatingBook = generatingId ? store.getBook(generatingId) : null
@@ -172,6 +204,18 @@ export default function App() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
+      {isOffline && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100,
+          background: 'oklch(38% 0.08 55)',
+          color: 'oklch(96% 0.01 75)',
+          fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500,
+          padding: '8px 16px', textAlign: 'center',
+          letterSpacing: '0.01em',
+        }}>
+          You're offline — your saved books are still available
+        </div>
+      )}
       {generatingBook && <GeneratingOverlay book={generatingBook} />}
 
       {/* Search bottom sheet */}
@@ -192,7 +236,7 @@ export default function App() {
         </>
       )}
 
-      <header style={{
+      <header className={isOffline ? 'offline-header-offset' : ''} style={{
         borderBottom: '1px solid var(--border)',
         position: 'sticky', top: 0, zIndex: 10,
         background: 'oklch(97.5% 0.006 75 / 0.96)',
@@ -377,7 +421,7 @@ export default function App() {
         {view === 'lesson' && activeBook && (
           <LessonPlan
             book={activeBook}
-            onStatusChange={store.updateModuleStatus}
+            onStatusChange={(bookId, moduleId, status) => handleModuleStatusChange(bookId, moduleId, status)}
             onNotesChange={store.updateModuleNotes}
             onHighlightsChange={store.updateModuleHighlights}
             onBack={() => setView(searchResults.length > 0 ? 'results' : 'home')}

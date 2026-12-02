@@ -74,6 +74,11 @@ html[data-theme="dark"] {
   color-scheme: dark;
 }
 
+/* ── Offline banner ───────────────────────── */
+.offline-header-offset {
+  top: 36px !important;
+}
+
 /* ── Streak animations ────────────────────── */
 @keyframes streak-flame-idle {
   0%, 100% { transform: scale(1) rotate(-3deg); }
