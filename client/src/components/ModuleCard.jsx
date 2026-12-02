@@ -21,9 +21,11 @@ const SECTIONS = [
   { key: 'keyWisdom',            label: 'Key Wisdom' },
 ]
 
-export default function ModuleCard({ module, book, onStatusChange, onNotesChange }) {
+export default function ModuleCard({ module, book, onStatusChange, onNotesChange, onHighlightsChange }) {
   const [expanded, setExpanded] = useState(false)
   const [notes, setNotes] = useState(module.notes || '')
+  const [highlights, setHighlights] = useState(module.highlights || [])
+  const [hoveredSection, setHoveredSection] = useState(null)
   const [quizQuestions, setQuizQuestions] = useState(null)
   const [quizLoading, setQuizLoading] = useState(false)
   const [showQuoteCard, setShowQuoteCard] = useState(false)
@@ -34,6 +36,10 @@ export default function ModuleCard({ module, book, onStatusChange, onNotesChange
   useEffect(() => {
     setNotes(module.notes || '')
   }, [module.notes])
+
+  useEffect(() => {
+    setHighlights(module.highlights || [])
+  }, [module.highlights])
 
   function fireConfetti() {
     confetti({
@@ -54,7 +60,6 @@ export default function ModuleCard({ module, book, onStatusChange, onNotesChange
         const questions = await generateQuiz(module)
         setQuizQuestions(questions)
       } catch {
-        // quiz failed — just apply directly
         fireConfetti()
         onStatusChange(module.id, 'applied')
       } finally {
@@ -76,6 +81,30 @@ export default function ModuleCard({ module, book, onStatusChange, onNotesChange
     setNotes(val)
     clearTimeout(notesTimer.current)
     notesTimer.current = setTimeout(() => onNotesChange?.(module.id, val), 600)
+  }
+
+  function toggleHighlight(sectionKey, sectionLabel, text) {
+    const existing = highlights.find((h) => h.sectionKey === sectionKey)
+    let next
+    if (existing) {
+      next = highlights.filter((h) => h.sectionKey !== sectionKey)
+    } else {
+      next = [...highlights, {
+        id: crypto.randomUUID(),
+        sectionKey,
+        sectionLabel,
+        text,
+        savedAt: new Date().toISOString(),
+      }]
+    }
+    setHighlights(next)
+    onHighlightsChange?.(module.id, next)
+  }
+
+  function removeHighlight(sectionKey) {
+    const next = highlights.filter((h) => h.sectionKey !== sectionKey)
+    setHighlights(next)
+    onHighlightsChange?.(module.id, next)
   }
 
   return (
@@ -133,6 +162,15 @@ export default function ModuleCard({ module, book, onStatusChange, onNotesChange
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+          {highlights.length > 0 && (
+            <span title={`${highlights.length} pinned`} style={{
+              fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--accent)',
+              background: 'var(--accent-light)', borderRadius: 99,
+              padding: '2px 7px', fontWeight: 600,
+            }}>
+              📌 {highlights.length}
+            </span>
+          )}
           {/* Status indicator */}
           <button
             onClick={cycleStatus}
@@ -163,21 +201,104 @@ export default function ModuleCard({ module, book, onStatusChange, onNotesChange
       {/* Expanded content */}
       {expanded && (
         <div className="module-expanded-content" style={{ paddingBottom: 28, paddingLeft: 56 }}>
+
+          {/* Highlights panel */}
+          {highlights.length > 0 && (
+            <div style={{
+              marginBottom: 24,
+              background: 'var(--accent-light)',
+              border: '1px solid var(--border)',
+              borderRadius: 8,
+              padding: '14px 16px',
+              maxWidth: '60ch',
+            }}>
+              <p style={{
+                fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600,
+                color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.09em',
+                marginBottom: 12,
+              }}>
+                📌 Pinned highlights
+              </p>
+              {highlights.map((h) => (
+                <div key={h.id} style={{
+                  borderTop: '1px solid var(--border)',
+                  paddingTop: 10, marginTop: 10,
+                  display: 'flex', gap: 10, alignItems: 'flex-start',
+                }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{
+                      fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 600,
+                      color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.08em',
+                      marginBottom: 4,
+                    }}>
+                      {h.sectionLabel}
+                    </p>
+                    <p style={{
+                      fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-2)',
+                      lineHeight: 1.5,
+                      overflow: 'hidden',
+                      display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical',
+                    }}>
+                      {h.text}
+                    </p>
+                  </div>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); removeHighlight(h.sectionKey) }}
+                    title="Remove pin"
+                    style={{
+                      background: 'none', border: 'none', cursor: 'pointer',
+                      fontSize: 12, color: 'var(--ink-4)', padding: '2px 4px',
+                      flexShrink: 0, lineHeight: 1,
+                      transition: 'color 0.12s',
+                    }}
+                    onMouseEnter={e => e.target.style.color = 'oklch(45% 0.15 25)'}
+                    onMouseLeave={e => e.target.style.color = 'var(--ink-4)'}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
           {SECTIONS.map(({ key, label }) =>
             module[key] ? (
-              <div key={key} style={{ marginBottom: 24 }}>
-                <p style={{
-                  fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600,
-                  color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.09em',
-                  marginBottom: 7,
-                }}>
-                  {label}
-                </p>
+              <div
+                key={key}
+                style={{ marginBottom: 24, position: 'relative' }}
+                onMouseEnter={() => setHoveredSection(key)}
+                onMouseLeave={() => setHoveredSection(null)}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 7 }}>
+                  <p style={{
+                    fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600,
+                    color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.09em',
+                  }}>
+                    {label}
+                  </p>
+                  {(hoveredSection === key || highlights.some(h => h.sectionKey === key)) && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); toggleHighlight(key, label, module[key]) }}
+                      title={highlights.some(h => h.sectionKey === key) ? 'Remove pin' : 'Pin this section'}
+                      style={{
+                        background: 'none', border: 'none', cursor: 'pointer',
+                        fontSize: 13, padding: '1px 3px', lineHeight: 1,
+                        opacity: highlights.some(h => h.sectionKey === key) ? 1 : 0.5,
+                        transition: 'opacity 0.12s, transform 0.12s',
+                        transform: highlights.some(h => h.sectionKey === key) ? 'rotate(-15deg)' : 'none',
+                      }}
+                      onMouseEnter={e => { e.currentTarget.style.opacity = '1' }}
+                      onMouseLeave={e => { e.currentTarget.style.opacity = highlights.some(h => h.sectionKey === key) ? '1' : '0.5' }}
+                    >
+                      📌
+                    </button>
+                  )}
+                </div>
                 <p style={{
                   fontFamily: key === 'keyWisdom' ? 'var(--font-serif)' : 'var(--font-sans)',
                   fontSize: key === 'keyWisdom' ? 17 : 14,
                   fontStyle: key === 'keyWisdom' ? 'italic' : 'normal',
-                  fontWeight: key === 'keyWisdom' ? 400 : 400,
+                  fontWeight: 400,
                   color: 'var(--ink-2)', lineHeight: 1.7,
                   maxWidth: '60ch', whiteSpace: 'pre-wrap',
                 }}>

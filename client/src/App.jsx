@@ -299,6 +299,7 @@ export default function App() {
             book={activeBook}
             onStatusChange={store.updateModuleStatus}
             onNotesChange={store.updateModuleNotes}
+            onHighlightsChange={store.updateModuleHighlights}
             onBack={() => setView(searchResults.length > 0 ? 'results' : 'home')}
             isGenerating={generatingId === activeBook.id}
             generationError={generatingId === null ? generationError : null}

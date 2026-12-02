@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import ProgressBar from './ProgressBar'
 import ModuleCard from './ModuleCard'
 import ExportMenu from './ExportMenu'
+import BookCover from './BookCover'
 
 function StreamingIndicator() {
   return (
@@ -62,9 +64,20 @@ function ErrorState({ message, onRetry }) {
   )
 }
 
-export default function LessonPlan({ book, onStatusChange, onNotesChange, onBack, isGenerating, generationError, onRetry, onLoadMore, loadingMore, loadMoreError, onRetryLoadMore }) {
+export default function LessonPlan({ book, onStatusChange, onNotesChange, onHighlightsChange, onBack, isGenerating, generationError, onRetry, onLoadMore, loadingMore, loadMoreError, onRetryLoadMore }) {
+  const [search, setSearch] = useState('')
   const modules = book?.lessonPlan?.modules || []
-  const coverFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(book?.title || '')}&background=d4e8e3&color=1a4a40&size=160&font-size=0.35&bold=true`
+
+  const displayedModules = search.trim()
+    ? modules.filter((m) => {
+        const q = search.toLowerCase()
+        return (
+          m.title?.toLowerCase().includes(q) ||
+          m.quickSummary?.toLowerCase().includes(q) ||
+          m.keyWisdom?.toLowerCase().includes(q)
+        )
+      })
+    : modules
 
   return (
     <div>
@@ -84,11 +97,10 @@ export default function LessonPlan({ book, onStatusChange, onNotesChange, onBack
 
       {/* Book header */}
       <div className="book-header" style={{ marginBottom: 40, paddingBottom: 32, borderBottom: '1px solid var(--border)' }}>
-        <img
-          src={book?.coverImage || coverFallback}
-          alt={book?.title}
-          onError={(e) => { e.target.src = coverFallback }}
-          style={{ width: 64, height: 90, objectFit: 'cover', borderRadius: 4, flexShrink: 0, background: 'var(--cream-3)' }}
+        <BookCover
+          src={book?.coverImage}
+          title={book?.title}
+          style={{ width: 64, height: 90, borderRadius: 4, flexShrink: 0 }}
         />
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 6 }}>
           <p style={{ fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600, color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.09em' }}>
@@ -113,16 +125,62 @@ export default function LessonPlan({ book, onStatusChange, onNotesChange, onBack
       ) : modules.length > 0 ? (
         <>
           <ProgressBar modules={modules} />
+
+          {/* Search */}
+          <div style={{ position: 'relative', marginBottom: 24 }}>
+            <span style={{
+              position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
+              fontSize: 14, color: 'var(--ink-4)', pointerEvents: 'none',
+            }}>🔍</span>
+            <input
+              type="text"
+              placeholder="Search modules…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{
+                width: '100%', boxSizing: 'border-box',
+                fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--ink)',
+                background: 'var(--cream-2)', border: '1px solid var(--border)',
+                borderRadius: 8, padding: '10px 12px 10px 36px',
+                outline: 'none', transition: 'border-color 0.15s',
+              }}
+              onFocus={e => e.target.style.borderColor = 'var(--accent)'}
+              onBlur={e => e.target.style.borderColor = 'var(--border)'}
+            />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                style={{
+                  position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  fontSize: 13, color: 'var(--ink-4)', padding: '2px 4px',
+                }}
+              >✕</button>
+            )}
+          </div>
+
+          {search && (
+            <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--ink-4)', marginBottom: 16 }}>
+              {displayedModules.length} of {modules.length} modules match
+            </p>
+          )}
+
           <div>
-            {modules.map((module) => (
+            {displayedModules.map((module) => (
               <ModuleCard
                 key={module.id}
                 module={module}
                 book={book}
                 onStatusChange={(moduleId, status) => onStatusChange(book.id, moduleId, status)}
                 onNotesChange={(moduleId, notes) => onNotesChange?.(book.id, moduleId, notes)}
+                onHighlightsChange={(moduleId, highlights) => onHighlightsChange?.(book.id, moduleId, highlights)}
               />
             ))}
+            {displayedModules.length === 0 && (
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--ink-4)', padding: '32px 0', textAlign: 'center' }}>
+                No modules match "{search}"
+              </p>
+            )}
           </div>
           {modules.length < 12 && onLoadMore && (
             <div style={{ textAlign: 'center', paddingTop: 32 }}>
