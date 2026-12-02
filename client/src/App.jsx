@@ -34,6 +34,36 @@ function getDueModules(savedBooks) {
   return due.sort((a, b) => b.daysSince - a.daysSince).slice(0, 3)
 }
 
+// ── Icons ────────────────────────────────────
+const LogoIcon = () => (
+  <svg viewBox="0 0 28 34" fill="none" stroke="var(--accent)" strokeLinecap="round" strokeLinejoin="round" width="17" height="21">
+    <rect x="1" y="6" width="22" height="27" rx="2.5" strokeWidth="2"/>
+    <line x1="6" y1="6" x2="6" y2="33" strokeWidth="1.5"/>
+    <path d="M16 6 C16 6 16 -3 25 -3 C25 -3 25 6 16 6 Z" strokeWidth="2" strokeLinejoin="round"/>
+    <line x1="16" y1="6" x2="23" y2="0" strokeWidth="1.3"/>
+  </svg>
+)
+const HomeIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" width="22" height="22">
+    <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+  </svg>
+)
+const SearchIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" width="22" height="22">
+    <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+  </svg>
+)
+const LibraryIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" width="22" height="22">
+    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+  </svg>
+)
+const StatsIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" width="22" height="22">
+    <path d="M18 20V10M12 20V4M6 20v-6" />
+  </svg>
+)
+
 export default function App() {
   const store = useLessonStore()
   const [dark, setDark] = useDarkMode()
@@ -47,6 +77,17 @@ export default function App() {
   const [loadingMoreId, setLoadingMoreId] = useState(null)
   const [loadMoreError, setLoadMoreError] = useState(null)
   const [activeBookId, setActiveBookId] = useState(null)
+  const [searchSheetOpen, setSearchSheetOpen] = useState(false)
+
+  function handleSearchSheetSearch(query) {
+    setSearchSheetOpen(false)
+    handleSearch(query)
+  }
+
+  function handleSearchSheetBuildPlan(book) {
+    setSearchSheetOpen(false)
+    handleBuildPlan(book)
+  }
 
   async function handleSearch(query) {
     setSearching(true)
@@ -124,9 +165,33 @@ export default function App() {
   const generatingBook = generatingId ? store.getBook(generatingId) : null
   const dueModules = getDueModules(store.savedBooks)
 
+  const activeTab = searchSheetOpen ? 'search'
+    : view === 'library' ? 'library'
+    : view === 'stats' ? 'stats'
+    : 'home'
+
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
       {generatingBook && <GeneratingOverlay book={generatingBook} />}
+
+      {/* Search bottom sheet */}
+      {searchSheetOpen && (
+        <>
+          <div className="search-sheet-backdrop" onClick={() => setSearchSheetOpen(false)} />
+          <div className="search-sheet">
+            <div className="search-sheet-handle" />
+            <p className="search-sheet-label">Search books</p>
+            <SearchBar
+              onSearch={handleSearchSheetSearch}
+              onBuildPlan={handleSearchSheetBuildPlan}
+              generatingId={generatingId}
+              loading={searching}
+              autoFocus
+            />
+          </div>
+        </>
+      )}
+
       <header style={{
         borderBottom: '1px solid var(--border)',
         position: 'sticky', top: 0, zIndex: 10,
@@ -134,16 +199,18 @@ export default function App() {
         backdropFilter: 'blur(8px)',
       }}>
         <div style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: '0 var(--page-padding)', height: 'var(--header-h)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <button onClick={() => setView('home')} style={{
+          <button onClick={() => { setView('home'); setSearchSheetOpen(false) }} style={{
+            display: 'flex', alignItems: 'center', gap: 8,
             fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 500,
             color: 'var(--ink)', background: 'none', border: 'none', cursor: 'pointer',
             letterSpacing: '-0.01em', padding: 0,
           }}>
-            Lesson Leafs
+            <LogoIcon />
+            Lesson Leaf
           </button>
           <div className="header-nav">
             {view !== 'home' && (
-              <button onClick={() => setView('home')} style={{
+              <button onClick={() => setView('home')} className="header-nav-link" style={{
                 fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
                 background: 'none', border: 'none', cursor: 'pointer', padding: 0,
                 transition: 'color 0.15s',
@@ -155,7 +222,7 @@ export default function App() {
               </button>
             )}
             {store.savedBooks.length > 0 && view !== 'stats' && (
-              <button onClick={() => setView('stats')} style={{
+              <button onClick={() => setView('stats')} className="header-nav-link" style={{
                 fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
                 background: 'none', border: 'none', cursor: 'pointer', padding: 0,
                 transition: 'color 0.15s',
@@ -167,7 +234,7 @@ export default function App() {
               </button>
             )}
             {store.savedBooks.length > 0 && view !== 'principles' && store.savedBooks.some(b => b.lessonPlan?.modules?.some(m => m.highlights?.length > 0)) && (
-              <button onClick={() => setView('principles')} style={{
+              <button onClick={() => setView('principles')} className="header-nav-link" style={{
                 fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
                 background: 'none', border: 'none', cursor: 'pointer', padding: 0,
                 transition: 'color 0.15s',
@@ -179,7 +246,7 @@ export default function App() {
               </button>
             )}
             {store.savedBooks.length > 0 && view !== 'library' && (
-              <button onClick={() => setView('library')} style={{
+              <button onClick={() => setView('library')} className="header-nav-link" style={{
                 fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
                 background: 'none', border: 'none', cursor: 'pointer', padding: 0,
                 transition: 'color 0.15s',
@@ -218,7 +285,9 @@ export default function App() {
               </p>
               {store.savedBooks.length === 0 ? <Onboarding /> : <LearningScience />}
             </div>
-            <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} />
+            <div className="desktop-search-only">
+              <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} />
+            </div>
             {store.savedBooks.length > 0 && <AuthorTicker />}
             {dueModules.length > 0 && (
               <div style={{ marginTop: 48 }}>
@@ -322,19 +391,32 @@ export default function App() {
           />
         )}
       </main>
-      <footer style={{
-        borderTop: '1px solid var(--border)',
-        padding: '20px var(--page-padding)',
-        display: 'flex', justifyContent: 'center',
-      }}>
-        <p style={{
-          fontFamily: 'var(--font-sans)', fontSize: 12.5,
-          color: 'var(--ink-4)', display: 'flex', alignItems: 'center', gap: 6,
-        }}>
-          <span style={{ fontSize: 15 }}>🦜</span>
-          Made by Marvin
-        </p>
-      </footer>
+
+      {/* Mobile bottom nav */}
+      <nav className="bottom-nav">
+        {[
+          { id: 'home',    label: 'Home',    Icon: HomeIcon },
+          { id: 'search',  label: 'Search',  Icon: SearchIcon },
+          { id: 'library', label: 'Library', Icon: LibraryIcon },
+          { id: 'stats',   label: 'Stats',   Icon: StatsIcon },
+        ].map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            className={`bottom-nav-tab${activeTab === id ? ' active' : ''}`}
+            onClick={() => {
+              if (id === 'search') {
+                setSearchSheetOpen(s => !s)
+              } else {
+                setSearchSheetOpen(false)
+                setView(id)
+              }
+            }}
+          >
+            <Icon />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   )
 }
