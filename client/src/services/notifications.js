@@ -63,6 +63,51 @@ export async function cancelAllReminders() {
   }
 }
 
+const DAILY_DIGEST_ID = 999999
+
+// Schedule (or reschedule) a single daily 9am push with one concept + streak
+export async function scheduleDailyDigest(savedBooks, streak) {
+  if (!isNative()) return
+  const hasPermission = await checkNotificationPermission()
+  if (!hasPermission) return
+
+  await cancelDailyDigest()
+
+  // Collect modules that have highlights or notes
+  const candidates = []
+  for (const book of savedBooks) {
+    if (!book.lessonPlan) continue
+    for (const m of book.lessonPlan.modules) {
+      const snippet = m.highlights?.[0] || m.notes?.trim()?.split('\n')[0]
+      if (snippet) candidates.push({ book, module: m, snippet })
+    }
+  }
+  if (candidates.length === 0) return
+
+  const pick = candidates[Math.floor(Math.random() * candidates.length)]
+  const preview = pick.snippet.length > 90 ? pick.snippet.slice(0, 90) + '…' : pick.snippet
+
+  const tomorrow9am = new Date()
+  tomorrow9am.setDate(tomorrow9am.getDate() + 1)
+  tomorrow9am.setHours(9, 0, 0, 0)
+
+  await LocalNotifications.schedule({
+    notifications: [{
+      id: DAILY_DIGEST_ID,
+      title: `🔥 ${streak}-day streak · Morning review`,
+      body: `${pick.book.title}: "${preview}"`,
+      schedule: { at: tomorrow9am, every: 'day', allowWhileIdle: true },
+      smallIcon: 'ic_launcher_foreground',
+      extra: { type: 'daily_digest' },
+    }]
+  })
+}
+
+export async function cancelDailyDigest() {
+  if (!isNative()) return
+  await LocalNotifications.cancel({ notifications: [{ id: DAILY_DIGEST_ID }] })
+}
+
 // Deterministic numeric ID: hash moduleId + interval index into a 32-bit int
 function notifId(moduleId, index) {
   let h = 0

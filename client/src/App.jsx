@@ -3,7 +3,9 @@ import { useLessonStore } from './hooks/useLessonStore'
 import { useDarkMode } from './hooks/useDarkMode'
 import { searchBooks } from './services/booksService'
 import { generateLessonPlan } from './services/lessonService'
-import { requestNotificationPermission, scheduleModuleReminders } from './services/notifications'
+import { requestNotificationPermission, scheduleModuleReminders, scheduleDailyDigest } from './services/notifications'
+import NotesSearch from './components/NotesSearch'
+import KindleImport from './components/KindleImport'
 import SearchBar from './components/SearchBar'
 import BookResults from './components/BookResults'
 import LessonPlan from './components/LessonPlan'
@@ -79,6 +81,8 @@ export default function App() {
   const [loadMoreError, setLoadMoreError] = useState(null)
   const [activeBookId, setActiveBookId] = useState(null)
   const [searchSheetOpen, setSearchSheetOpen] = useState(false)
+  const [searchSheetTab, setSearchSheetTab] = useState('books') // 'books' | 'notes'
+  const [kindleImportOpen, setKindleImportOpen] = useState(false)
 
   function handleSearchSheetSearch(query) {
     setSearchSheetOpen(false)
@@ -171,6 +175,11 @@ export default function App() {
   // Request notification permission once on mount (no-op on web)
   useEffect(() => { requestNotificationPermission() }, [])
 
+  // Reschedule daily digest whenever books or streak changes
+  useEffect(() => {
+    scheduleDailyDigest(store.savedBooks, store.streak)
+  }, [store.savedBooks, store.streak])
+
   // Offline detection
   const [isOffline, setIsOffline] = useState(!navigator.onLine)
   useEffect(() => {
@@ -180,6 +189,29 @@ export default function App() {
     window.addEventListener('offline', goOffline)
     return () => { window.removeEventListener('online', goOnline); window.removeEventListener('offline', goOffline) }
   }, [])
+
+  function handleKindleImport(bookId, highlights, notes) {
+    const book = store.getBook(bookId)
+    if (!book?.lessonPlan) return
+    // Add a dedicated "Kindle Highlights" module if it doesn't exist yet
+    const existingKindle = book.lessonPlan.modules.find(m => m.id === `kindle-${bookId}`)
+    if (!existingKindle) {
+      store.appendModules(bookId, [{
+        id: `kindle-${bookId}`,
+        number: (book.lessonPlan.modules.length + 1),
+        title: 'Kindle Highlights',
+        summary: 'Highlights imported from your Kindle device.',
+        keyIdeas: [],
+        activities: [],
+        status: 'learning',
+        highlights: highlights,
+        notes: notes.join('\n\n'),
+      }])
+    } else {
+      const merged = [...new Set([...existingKindle.highlights || [], ...highlights])]
+      store.updateModuleHighlights(bookId, existingKindle.id, merged)
+    }
+  }
 
   async function handleModuleStatusChange(bookId, moduleId, status) {
     store.updateModuleStatus(bookId, moduleId, status)
@@ -219,19 +251,52 @@ export default function App() {
       {generatingBook && <GeneratingOverlay book={generatingBook} />}
 
       {/* Search bottom sheet */}
+      {kindleImportOpen && (
+        <KindleImport
+          savedBooks={store.savedBooks}
+          onImport={handleKindleImport}
+          onClose={() => setKindleImportOpen(false)}
+        />
+      )}
+
       {searchSheetOpen && (
         <>
           <div className="search-sheet-backdrop" onClick={() => setSearchSheetOpen(false)} />
           <div className="search-sheet">
             <div className="search-sheet-handle" />
-            <p className="search-sheet-label">Search books</p>
-            <SearchBar
-              onSearch={handleSearchSheetSearch}
-              onBuildPlan={handleSearchSheetBuildPlan}
-              generatingId={generatingId}
-              loading={searching}
-              autoFocus
-            />
+            {/* Tab switcher */}
+            <div style={{ display: 'flex', gap: 4, marginBottom: 16, background: 'var(--cream-3)', borderRadius: 8, padding: 3 }}>
+              {['books', 'notes'].map(tab => (
+                <button
+                  key={tab}
+                  onClick={() => setSearchSheetTab(tab)}
+                  style={{
+                    flex: 1, fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500,
+                    background: searchSheetTab === tab ? 'var(--cream)' : 'transparent',
+                    color: searchSheetTab === tab ? 'var(--ink)' : 'var(--ink-4)',
+                    border: 'none', cursor: 'pointer', padding: '7px 0', borderRadius: 6,
+                    boxShadow: searchSheetTab === tab ? '0 1px 4px oklch(18% 0.015 65 / 0.08)' : 'none',
+                    transition: 'all 0.15s', textTransform: 'capitalize',
+                  }}
+                >
+                  {tab === 'books' ? '📚 Books' : '✦ My Notes'}
+                </button>
+              ))}
+            </div>
+            {searchSheetTab === 'books' ? (
+              <SearchBar
+                onSearch={handleSearchSheetSearch}
+                onBuildPlan={handleSearchSheetBuildPlan}
+                generatingId={generatingId}
+                loading={searching}
+                autoFocus
+              />
+            ) : (
+              <NotesSearch
+                savedBooks={store.savedBooks}
+                onResume={(book) => { setSearchSheetOpen(false); handleResume(book) }}
+              />
+            )}
           </div>
         </>
       )}
@@ -414,6 +479,7 @@ export default function App() {
             savedBooks={store.savedBooks}
             onResume={handleResume}
             onRemove={store.removeBook}
+            onKindleImport={() => setKindleImportOpen(true)}
           />
         )}
 

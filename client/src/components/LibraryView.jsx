@@ -154,7 +154,7 @@ function BookCard({ book, onResume, onRemove }) {
   )
 }
 
-export default function LibraryView({ savedBooks, onResume, onRemove }) {
+export default function LibraryView({ savedBooks, onResume, onRemove, onKindleImport }) {
   const [sort, setSort] = useState('recent')
 
   const sorted = [...savedBooks].sort((a, b) => {
@@ -181,6 +181,20 @@ export default function LibraryView({ savedBooks, onResume, onRemove }) {
             {savedBooks.length} {savedBooks.length === 1 ? 'book' : 'books'} · {totalMastered} of {totalModules} modules mastered
           </p>
         </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {onKindleImport && (
+            <button
+              onClick={onKindleImport}
+              style={{
+                fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500,
+                color: 'var(--accent)', background: 'var(--accent-light)',
+                border: 'none', cursor: 'pointer', padding: '6px 12px', borderRadius: 7,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              ⬆ Kindle
+            </button>
+          )}
         <div style={{ display: 'flex', gap: 2, background: 'var(--cream-2)', border: '1px solid var(--border)', borderRadius: 7, padding: 3 }}>
           {[['recent', 'Recent'], ['progress', 'Progress'], ['title', 'A–Z']].map(([val, label]) => (
             <button
@@ -198,6 +212,7 @@ export default function LibraryView({ savedBooks, onResume, onRemove }) {
               {label}
             </button>
           ))}
+        </div>
         </div>
       </div>
 
