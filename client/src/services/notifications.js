@@ -105,8 +105,8 @@ function buildDigestContent(savedBooks, streak) {
   return null
 }
 
-// Schedule (or reschedule) a daily 9am progress push
-export async function scheduleDailyDigest(savedBooks, streak) {
+// Schedule (or reschedule) a daily progress push at the given hour (default 9am)
+export async function scheduleDailyDigest(savedBooks, streak, hour = 9) {
   if (!isNative()) return
   const hasPermission = await checkNotificationPermission()
   if (!hasPermission) return
@@ -116,16 +116,16 @@ export async function scheduleDailyDigest(savedBooks, streak) {
   const content = buildDigestContent(savedBooks, streak)
   if (!content) return
 
-  const tomorrow9am = new Date()
-  tomorrow9am.setDate(tomorrow9am.getDate() + 1)
-  tomorrow9am.setHours(9, 0, 0, 0)
+  const nextRing = new Date()
+  nextRing.setDate(nextRing.getDate() + 1)
+  nextRing.setHours(hour, 0, 0, 0)
 
   await LocalNotifications.schedule({
     notifications: [{
       id: DAILY_DIGEST_ID,
       title: content.title,
       body: content.body,
-      schedule: { at: tomorrow9am, every: 'day', allowWhileIdle: true },
+      schedule: { at: nextRing, every: 'day', allowWhileIdle: true },
       smallIcon: 'ic_launcher_foreground',
       extra: { type: 'daily_digest' },
     }]

@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useLessonStore } from './hooks/useLessonStore'
 import { useSearchHistory } from './hooks/useSearchHistory'
 import { useDarkMode } from './hooks/useDarkMode'
 import { searchBooks } from './services/booksService'
 import { generateLessonPlan } from './services/lessonService'
-import { requestNotificationPermission, scheduleModuleReminders, scheduleDailyDigest, scheduleStreakAtRisk, cancelStreakAtRisk } from './services/notifications'
+import { requestNotificationPermission, scheduleModuleReminders, scheduleDailyDigest, cancelDailyDigest, scheduleStreakAtRisk, cancelStreakAtRisk } from './services/notifications'
 import NotesSearch from './components/NotesSearch'
 import KindleImport from './components/KindleImport'
 import SearchBar from './components/SearchBar'
@@ -20,7 +20,13 @@ import Onboarding from './components/Onboarding'
 import StatsView from './components/StatsView'
 import DistillView from './components/DistillView'
 import StreakBadge from './components/StreakBadge'
+import SettingsPanel from './components/SettingsPanel'
 import { CLEAR_THINKING_PREVIEW } from './devPreviewData'
+
+const TEXT_SIZES = [13, 14, 15, 16, 18]
+const TEXT_SIZE_KEY = 'll_text_size'
+const NOTIF_PREFS_KEY = 'll_notif_prefs'
+const defaultNotifPrefs = { digest: true, digestHour: 9, streakAtRisk: true, srs: true }
 
 function getDueModules(savedBooks) {
   const now = Date.now()
@@ -73,6 +79,29 @@ export default function App() {
   const store = useLessonStore()
   const { history: searchHistory, addSearch, removeSearch } = useSearchHistory()
   const [dark, setDark] = useDarkMode()
+
+  const [textSize, setTextSize] = useState(() => {
+    const saved = parseInt(localStorage.getItem(TEXT_SIZE_KEY))
+    return TEXT_SIZES.includes(saved) ? saved : 14
+  })
+  const handleTextSizeChange = useCallback((size) => {
+    localStorage.setItem(TEXT_SIZE_KEY, size)
+    setTextSize(size)
+  }, [])
+
+  const [notifPrefs, setNotifPrefs] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(NOTIF_PREFS_KEY))
+      return { ...defaultNotifPrefs, ...saved }
+    } catch { return defaultNotifPrefs }
+  })
+  const handlePrefsChange = useCallback((update) => {
+    setNotifPrefs(prev => {
+      const next = { ...prev, ...update }
+      localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(next))
+      return next
+    })
+  }, [])
 
   const [view, setView] = useState('home')
   const [searchResults, setSearchResults] = useState([])
@@ -179,26 +208,34 @@ export default function App() {
   // Request notification permission once on mount (no-op on web)
   useEffect(() => { requestNotificationPermission() }, [])
 
-  // Reschedule daily digest whenever books or streak changes
+  // Reschedule daily digest whenever books, streak, or digest prefs change
   useEffect(() => {
-    scheduleDailyDigest(store.savedBooks, store.streak)
-  }, [store.savedBooks, store.streak])
+    if (notifPrefs.digest) {
+      scheduleDailyDigest(store.savedBooks, store.streak, notifPrefs.digestHour)
+    } else {
+      cancelDailyDigest()
+    }
+  }, [store.savedBooks, store.streak, notifPrefs.digest, notifPrefs.digestHour])
 
-  // Arm tonight's streak-at-risk push on mount + whenever streak changes
+  // Arm tonight's streak-at-risk push on mount + whenever streak/pref changes
   useEffect(() => {
-    scheduleStreakAtRisk(store.streak)
-  }, [store.streak])
+    if (notifPrefs.streakAtRisk) {
+      scheduleStreakAtRisk(store.streak)
+    } else {
+      cancelStreakAtRisk()
+    }
+  }, [store.streak, notifPrefs.streakAtRisk])
 
   // Re-arm when app comes back to foreground (user may have been away all day)
   useEffect(() => {
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && notifPrefs.streakAtRisk) {
         scheduleStreakAtRisk(store.streak)
       }
     }
     document.addEventListener('visibilitychange', handleVisibility)
     return () => document.removeEventListener('visibilitychange', handleVisibility)
-  }, [store.streak])
+  }, [store.streak, notifPrefs.streakAtRisk])
 
   // Offline detection
   const [isOffline, setIsOffline] = useState(!navigator.onLine)
@@ -238,7 +275,7 @@ export default function App() {
     if (status === 'applied' || status === 'practiced') {
       cancelStreakAtRisk()
     }
-    if (status === 'applied') {
+    if (status === 'applied' && notifPrefs.srs) {
       const book = store.getBook(bookId)
       const module = book?.lessonPlan?.modules?.find(m => m.id === moduleId)
       if (book && module) {
@@ -391,17 +428,14 @@ export default function App() {
               </button>
             )}
             {store.streak > 0 && <StreakBadge streak={store.streak} />}
-            <button
-              onClick={() => setDark(d => !d)}
-              title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-              style={{
-                background: 'none', border: 'none', cursor: 'pointer', padding: 4,
-                fontSize: 16, lineHeight: 1, color: 'var(--ink-3)',
-                transition: 'color 0.15s',
-              }}
-            >
-              {dark ? '☀️' : '🌙'}
-            </button>
+            <SettingsPanel
+              dark={dark}
+              onToggleDark={() => setDark(d => !d)}
+              textSize={textSize}
+              onTextSizeChange={handleTextSizeChange}
+              notifPrefs={notifPrefs}
+              onPrefsChange={handlePrefsChange}
+            />
           </div>
         </div>
       </header>
@@ -518,6 +552,7 @@ export default function App() {
         {view === 'lesson' && activeBook && (
           <LessonPlan
             book={activeBook}
+            textSize={textSize}
             onStatusChange={(bookId, moduleId, status) => handleModuleStatusChange(bookId, moduleId, status)}
             onNotesChange={store.updateModuleNotes}
             onHighlightsChange={store.updateModuleHighlights}
