@@ -133,10 +133,9 @@ export default function ModuleCard({ module, book, textSize = 14, onStatusChange
       <div onClick={() => setExpanded(v => !v)} className="module-row">
         {/* Large editorial number */}
         <div style={{
-          fontFamily: 'var(--font-serif)', fontSize: 'var(--module-num-size)', fontWeight: 300,
-          color: isApplied ? 'var(--applied)' : 'var(--ink-4)',
-          lineHeight: 1, minWidth: 36, flexShrink: 0,
-          marginTop: 2,
+          fontFamily: 'var(--font-serif)', fontSize: 42, fontWeight: 300,
+          color: isApplied ? 'var(--applied)' : 'var(--ink-3)',
+          lineHeight: 1, minWidth: 52, flexShrink: 0,
           transition: 'color 0.2s',
         }}>
           {String(module.number).padStart(2, '0')}
@@ -152,16 +151,16 @@ export default function ModuleCard({ module, book, textSize = 14, onStatusChange
           </h3>
           {!expanded && module.keyWisdom && (
             <p style={{
-              fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--ink-4)',
+              fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-2)',
               fontStyle: 'italic', lineHeight: 1.4,
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}>
-              "{module.keyWisdom}"
+              <span style={{ color: 'var(--accent)', fontSize: 16, lineHeight: 1, verticalAlign: '-1px', marginRight: 1, fontStyle: 'normal' }}>"</span>{module.keyWisdom}
             </p>
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexShrink: 0 }}>
           {highlights.length > 0 && (
             <span title={`${highlights.length} pinned`} style={{
               fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--accent)',
@@ -176,19 +175,19 @@ export default function ModuleCard({ module, book, textSize = 14, onStatusChange
             onClick={cycleStatus}
             disabled={quizLoading}
             style={{
-              display: 'flex', alignItems: 'center', gap: 5,
-              fontFamily: 'var(--font-sans)', fontSize: 12, color: quizLoading ? 'var(--ink-4)' : status.text,
+              display: 'flex', alignItems: 'center', gap: 7,
+              fontFamily: 'var(--font-sans)', fontSize: 13, color: quizLoading ? 'var(--ink-4)' : status.text,
               background: 'none', border: 'none', cursor: quizLoading ? 'default' : 'pointer', padding: 0,
               transition: 'opacity 0.15s',
             }}
           >
-            <div style={{ width: 7, height: 7, borderRadius: '50%', background: quizLoading ? 'var(--border-2)' : status.dot, flexShrink: 0 }} />
+            <div style={{ width: 8, height: 8, borderRadius: '50%', background: quizLoading ? 'var(--border-2)' : status.dot, flexShrink: 0 }} />
             {quizLoading ? 'Loading quiz…' : status.label}
           </button>
 
           {/* Expand chevron */}
           <span style={{
-            color: 'var(--ink-4)', fontSize: 11, lineHeight: 1,
+            color: 'var(--ink-3)', fontSize: 15, lineHeight: 1,
             transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
             transition: 'transform 0.2s ease',
             display: 'block',

@@ -145,10 +145,11 @@ export default function LessonPlan({ book, onStatusChange, onNotesChange, onHigh
           {/* Search + text size */}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 24 }}>
           <div style={{ position: 'relative', flex: 1 }}>
-            <span style={{
-              position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
-              fontSize: 14, color: 'var(--ink-4)', pointerEvents: 'none',
-            }}>🔍</span>
+            <svg style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+              width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" strokeWidth="1.5" style={{ color: 'var(--ink-4)' }} />
+              <line x1="10.3" y1="10.3" x2="13.5" y2="13.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" style={{ color: 'var(--ink-4)' }} />
+            </svg>
             <input
               type="text"
               placeholder="Search modules…"
