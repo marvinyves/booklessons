@@ -82,7 +82,7 @@ export default function App() {
 
   const [textSize, setTextSize] = useState(() => {
     const saved = parseInt(localStorage.getItem(TEXT_SIZE_KEY))
-    return TEXT_SIZES.includes(saved) ? saved : 14
+    return TEXT_SIZES.includes(saved) ? saved : 18
   })
   const handleTextSizeChange = useCallback((size) => {
     localStorage.setItem(TEXT_SIZE_KEY, size)

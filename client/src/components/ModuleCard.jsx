@@ -289,9 +289,9 @@ export default function ModuleCard({ module, book, textSize = 14, onStatusChange
                     {label}
                   </p>
                   {key === 'focusedLearningBlock' && (() => {
-                    const m = module[key].match(/pages?\s+(\d+)(?:[–\-—](\d+))?/i)
+                    const m = module[key].match(/(?:pp\.?\s*|pages?\s+|p\.\s*)(\d+)(?:\s*[-–—]\s*(\d+))?/i)
                     if (!m) return null
-                    const range = m[2] ? `${m[1]}–${m[2]}` : `p.${m[1]}`
+                    const range = m[2] ? `${m[1]}–${m[2]}` : m[1]
                     return (
                       <span style={{
                         fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 600,
