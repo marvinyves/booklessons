@@ -277,6 +277,21 @@ export default function ModuleCard({ module, book, textSize = 14, onStatusChange
                     <span style={{ fontSize: 12, lineHeight: 1, textTransform: 'none', letterSpacing: 0 }}>{icon}</span>
                     {label}
                   </p>
+                  {key === 'focusedLearningBlock' && (() => {
+                    const m = module[key].match(/pages?\s+(\d+)(?:[–\-—](\d+))?/i)
+                    if (!m) return null
+                    const range = m[2] ? `${m[1]}–${m[2]}` : `p.${m[1]}`
+                    return (
+                      <span style={{
+                        fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 600,
+                        color: 'oklch(45% 0.13 240)', background: 'oklch(45% 0.13 240 / 0.08)',
+                        border: '1px solid oklch(45% 0.13 240 / 0.2)',
+                        borderRadius: 4, padding: '1px 6px', letterSpacing: '0.03em',
+                      }}>
+                        pp. {range}
+                      </span>
+                    )
+                  })()}
                   {(hoveredSection === key || highlights.some(h => h.sectionKey === key)) && (
                     <button
                       onClick={(e) => { e.stopPropagation(); toggleHighlight(key, label, module[key]) }}
@@ -295,16 +310,36 @@ export default function ModuleCard({ module, book, textSize = 14, onStatusChange
                     </button>
                   )}
                 </div>
-                <p style={{
-                  fontFamily: key === 'keyWisdom' ? 'var(--font-serif)' : 'var(--font-sans)',
-                  fontSize: key === 'keyWisdom' ? textSize + 3 : textSize,
-                  fontStyle: key === 'keyWisdom' ? 'italic' : 'normal',
-                  fontWeight: 400,
-                  color: 'var(--ink-2)', lineHeight: 1.7,
-                  maxWidth: '60ch', whiteSpace: 'pre-wrap',
-                }}>
-                  {module[key]}
-                </p>
+                {key === 'keyWisdom' ? (
+                  <div style={{
+                    borderLeft: '3px solid oklch(40% 0.10 60)',
+                    background: 'oklch(40% 0.10 60 / 0.06)',
+                    borderRadius: '0 8px 8px 0',
+                    padding: '10px 14px',
+                    maxWidth: '60ch',
+                  }}>
+                    <p style={{
+                      fontFamily: 'var(--font-serif)',
+                      fontSize: textSize + 3,
+                      fontStyle: 'italic',
+                      fontWeight: 400,
+                      color: 'var(--ink)', lineHeight: 1.7,
+                      whiteSpace: 'pre-wrap', margin: 0,
+                    }}>
+                      {module[key]}
+                    </p>
+                  </div>
+                ) : (
+                  <p style={{
+                    fontFamily: 'var(--font-sans)',
+                    fontSize: textSize,
+                    fontWeight: 400,
+                    color: 'var(--ink-2)', lineHeight: 1.7,
+                    maxWidth: '60ch', whiteSpace: 'pre-wrap',
+                  }}>
+                    {module[key]}
+                  </p>
+                )}
               </div>
             ) : null
           )}
