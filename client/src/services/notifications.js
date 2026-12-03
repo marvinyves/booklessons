@@ -137,6 +137,36 @@ export async function cancelDailyDigest() {
   await LocalNotifications.cancel({ notifications: [{ id: DAILY_DIGEST_ID }] })
 }
 
+const STREAK_AT_RISK_ID = 999998
+
+// Arm tonight's 7pm at-risk push. Cancel it when the user studies.
+export async function scheduleStreakAtRisk(streak) {
+  if (!isNative() || streak < 2) return
+  if (!await checkNotificationPermission()) return
+
+  await cancelStreakAtRisk()
+
+  const tonight7pm = new Date()
+  tonight7pm.setHours(19, 0, 0, 0)
+  if (tonight7pm <= new Date()) return // already past 7pm today
+
+  await LocalNotifications.schedule({
+    notifications: [{
+      id: STREAK_AT_RISK_ID,
+      title: `Your 🔥 ${streak}-day streak ends at midnight`,
+      body: 'Open one lesson to keep it going →',
+      schedule: { at: tonight7pm },
+      smallIcon: 'ic_launcher_foreground',
+      extra: { type: 'streak_at_risk' },
+    }]
+  })
+}
+
+export async function cancelStreakAtRisk() {
+  if (!isNative()) return
+  await LocalNotifications.cancel({ notifications: [{ id: STREAK_AT_RISK_ID }] })
+}
+
 // Deterministic numeric ID: hash moduleId + interval index into a 32-bit int
 function notifId(moduleId, index) {
   let h = 0

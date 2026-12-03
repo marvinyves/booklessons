@@ -8,6 +8,8 @@ const defaultSession = {
   streak: 0,
   lastActivityDate: null,
   totalModulesDone: 0,
+  appliedStreak: 0,
+  lastAppliedDate: null,
 }
 
 function computeStreak(lastDate, currentStreak) {
@@ -19,6 +21,15 @@ function computeStreak(lastDate, currentStreak) {
   return { streak: 1, lastActivityDate: today }
 }
 
+function computeAppliedStreak(lastDate, currentStreak) {
+  const today = new Date().toDateString()
+  if (!lastDate) return { appliedStreak: 1, lastAppliedDate: today }
+  if (lastDate === today) return { appliedStreak: currentStreak, lastAppliedDate: today }
+  const yesterday = new Date(Date.now() - 86400000).toDateString()
+  if (lastDate === yesterday) return { appliedStreak: currentStreak + 1, lastAppliedDate: today }
+  return { appliedStreak: 1, lastAppliedDate: today }
+}
+
 export function useLessonStore() {
   const [session, setSession] = useLocalStorage(STORAGE_KEY, defaultSession)
 
@@ -26,6 +37,7 @@ export function useLessonStore() {
   const lastAccessedBookId = session.lastAccessedBookId
   const streak = session.streak || 0
   const totalModulesDone = session.totalModulesDone || 0
+  const appliedStreak = session.appliedStreak || 0
 
   function addBook(book) {
     setSession((prev) => {
@@ -69,18 +81,27 @@ export function useLessonStore() {
 
   function updateModuleStatus(bookId, moduleId, status) {
     setSession((prev) => {
-      const wasApplied = prev.savedBooks
+      const prevStatus = prev.savedBooks
         .find(b => b.id === bookId)?.lessonPlan?.modules
-        .find(m => m.id === moduleId)?.status === 'applied'
-      const becomingApplied = status === 'applied' && !wasApplied
+        .find(m => m.id === moduleId)?.status
+      const becomingApplied = status === 'applied' && prevStatus !== 'applied'
+      const becomingEngaged = (status === 'applied' || status === 'practiced') &&
+        prevStatus !== 'applied' && prevStatus !== 'practiced'
+
       const { streak: newStreak, lastActivityDate } = becomingApplied
         ? computeStreak(prev.lastActivityDate, prev.streak || 0)
         : { streak: prev.streak || 0, lastActivityDate: prev.lastActivityDate }
+
+      const { appliedStreak: newAppliedStreak, lastAppliedDate } = becomingEngaged
+        ? computeAppliedStreak(prev.lastAppliedDate, prev.appliedStreak || 0)
+        : { appliedStreak: prev.appliedStreak || 0, lastAppliedDate: prev.lastAppliedDate }
 
       return {
         ...prev,
         streak: newStreak,
         lastActivityDate,
+        appliedStreak: newAppliedStreak,
+        lastAppliedDate,
         totalModulesDone: (prev.totalModulesDone || 0) + (becomingApplied ? 1 : 0),
         savedBooks: prev.savedBooks.map((b) => {
           if (b.id !== bookId || !b.lessonPlan) return b
@@ -166,6 +187,7 @@ export function useLessonStore() {
     savedBooks,
     lastAccessedBookId,
     streak,
+    appliedStreak,
     totalModulesDone,
     addBook,
     removeBook,

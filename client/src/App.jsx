@@ -4,7 +4,7 @@ import { useSearchHistory } from './hooks/useSearchHistory'
 import { useDarkMode } from './hooks/useDarkMode'
 import { searchBooks } from './services/booksService'
 import { generateLessonPlan } from './services/lessonService'
-import { requestNotificationPermission, scheduleModuleReminders, scheduleDailyDigest } from './services/notifications'
+import { requestNotificationPermission, scheduleModuleReminders, scheduleDailyDigest, scheduleStreakAtRisk, cancelStreakAtRisk } from './services/notifications'
 import NotesSearch from './components/NotesSearch'
 import KindleImport from './components/KindleImport'
 import SearchBar from './components/SearchBar'
@@ -184,6 +184,22 @@ export default function App() {
     scheduleDailyDigest(store.savedBooks, store.streak)
   }, [store.savedBooks, store.streak])
 
+  // Arm tonight's streak-at-risk push on mount + whenever streak changes
+  useEffect(() => {
+    scheduleStreakAtRisk(store.streak)
+  }, [store.streak])
+
+  // Re-arm when app comes back to foreground (user may have been away all day)
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        scheduleStreakAtRisk(store.streak)
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => document.removeEventListener('visibilitychange', handleVisibility)
+  }, [store.streak])
+
   // Offline detection
   const [isOffline, setIsOffline] = useState(!navigator.onLine)
   useEffect(() => {
@@ -219,6 +235,9 @@ export default function App() {
 
   async function handleModuleStatusChange(bookId, moduleId, status) {
     store.updateModuleStatus(bookId, moduleId, status)
+    if (status === 'applied' || status === 'practiced') {
+      cancelStreakAtRisk()
+    }
     if (status === 'applied') {
       const book = store.getBook(bookId)
       const module = book?.lessonPlan?.modules?.find(m => m.id === moduleId)
@@ -482,6 +501,7 @@ export default function App() {
           <StatsView
             savedBooks={store.savedBooks}
             streak={store.streak}
+            appliedStreak={store.appliedStreak}
             totalModulesDone={store.totalModulesDone}
           />
         )}

@@ -48,7 +48,7 @@ function getBookStatus(book) {
   return 'not-started'
 }
 
-export default function StatsView({ savedBooks, streak, totalModulesDone }) {
+export default function StatsView({ savedBooks, streak, appliedStreak, totalModulesDone }) {
   const totalBooks = savedBooks.length
   const noPlan = savedBooks.filter(b => getBookStatus(b) === 'no-plan').length
   const notStarted = savedBooks.filter(b => getBookStatus(b) === 'not-started').length
@@ -80,9 +80,9 @@ export default function StatsView({ savedBooks, streak, totalModulesDone }) {
       {/* Stat cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 12, marginBottom: 36 }}>
         <StatCard label="Day streak" value={streak > 0 ? `🔥 ${streak}` : '—'} sub={streak > 0 ? 'Keep it going' : 'Mark a module applied to start'} />
+        <StatCard label="Applied streak" value={appliedStreak > 0 ? `✦ ${appliedStreak}` : '—'} sub={appliedStreak > 0 ? 'Days with real progress' : 'Practice or apply to start'} />
         <StatCard label="Modules mastered" value={totalModulesDone} sub={`of ${totalModules} total`} />
         <StatCard label="Books in library" value={totalBooks} sub={complete > 0 ? `${complete} complete` : null} />
-        <StatCard label="Books in progress" value={inProgress} />
       </div>
 
       {/* Module breakdown */}
