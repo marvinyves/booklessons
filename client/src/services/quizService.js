@@ -1,5 +1,7 @@
+import { API_BASE } from './api.js'
+
 export async function generateQuiz(module) {
-  const res = await fetch('/api/quiz', {
+  const res = await fetch(`${API_BASE}/api/quiz`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useLessonStore } from './hooks/useLessonStore'
+import { useSearchHistory } from './hooks/useSearchHistory'
 import { useDarkMode } from './hooks/useDarkMode'
 import { searchBooks } from './services/booksService'
 import { generateLessonPlan } from './services/lessonService'
@@ -69,6 +70,7 @@ const StatsIcon = () => (
 
 export default function App() {
   const store = useLessonStore()
+  const { history: searchHistory, addSearch, removeSearch } = useSearchHistory()
   const [dark, setDark] = useDarkMode()
 
   const [view, setView] = useState('home')
@@ -100,6 +102,7 @@ export default function App() {
       setView('results')
       return
     }
+    addSearch(query)
     setSearching(true)
     setSearchError(null)
     setSearchResults([])
@@ -290,6 +293,8 @@ export default function App() {
                 generatingId={generatingId}
                 loading={searching}
                 autoFocus
+                searchHistory={searchHistory}
+                onRemoveHistory={removeSearch}
               />
             ) : (
               <NotesSearch
@@ -394,9 +399,9 @@ export default function App() {
               {store.savedBooks.length === 0 ? <Onboarding /> : <LearningScience />}
             </div>
             <div className="desktop-search-only">
-              <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} />
+              <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
             </div>
-            {store.savedBooks.length > 0 && <AuthorTicker />}
+            <AuthorTicker />
             {dueModules.length > 0 && (
               <div style={{ marginTop: 48 }}>
                 <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 16 }}>
@@ -448,7 +453,7 @@ export default function App() {
         {view === 'results' && (
           <>
             <div style={{ marginBottom: 32 }}>
-              <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} />
+              <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
             </div>
             <BookResults
               books={searchResults}

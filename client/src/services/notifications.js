@@ -19,19 +19,16 @@ export async function checkNotificationPermission() {
 }
 
 // Schedule SRS reminders for a book module that was just studied
-// moduleId: unique string, bookTitle: display name, moduleTitle: lesson name
 export async function scheduleModuleReminders(moduleId, bookTitle, moduleTitle) {
   if (!isNative()) return
   const hasPermission = await checkNotificationPermission()
   if (!hasPermission) return
 
-  // Cancel any existing reminders for this module first
   await cancelModuleReminders(moduleId)
 
   const now = Date.now()
   const notifications = SRS_DAYS.map((days, i) => {
     const at = new Date(now + days * 24 * 60 * 60 * 1000)
-    // Fire at 9am on the target day
     at.setHours(9, 0, 0, 0)
     return {
       id: notifId(moduleId, i),
@@ -65,7 +62,50 @@ export async function cancelAllReminders() {
 
 const DAILY_DIGEST_ID = 999999
 
-// Schedule (or reschedule) a single daily 9am push with one concept + streak
+// Build the best notification body from the user's books
+function buildDigestContent(savedBooks, streak) {
+  // 1. Find the most recently accessed in-progress book
+  const inProgress = savedBooks
+    .filter(b => b.lessonPlan?.modules?.length > 0)
+    .map(b => {
+      const modules = b.lessonPlan.modules
+      const done = modules.filter(m => m.status === 'applied').length
+      const total = modules.length
+      return { book: b, done, total, lastAccessed: b.lastAccessedAt || b.addedAt }
+    })
+    .filter(({ done, total }) => done > 0 && done < total)
+    .sort((a, b) => new Date(b.lastAccessed) - new Date(a.lastAccessed))
+
+  if (inProgress.length > 0) {
+    const { book, done, total } = inProgress[0]
+    const streakLine = streak > 1 ? ` · ${streak} day streak 🔥` : ''
+    return {
+      title: `Keep going — ${book.title}`,
+      body: `You're ${done} of ${total} modules in${streakLine}`,
+    }
+  }
+
+  // 2. Fall back to a highlight/note snippet
+  const candidates = []
+  for (const book of savedBooks) {
+    if (!book.lessonPlan) continue
+    for (const m of book.lessonPlan.modules) {
+      const snippet = m.highlights?.[0] || m.notes?.trim()?.split('\n')[0]
+      if (snippet) candidates.push({ book, snippet })
+    }
+  }
+
+  if (candidates.length > 0) {
+    const pick = candidates[Math.floor(Math.random() * candidates.length)]
+    const preview = pick.snippet.length > 90 ? pick.snippet.slice(0, 90) + '…' : pick.snippet
+    const title = streak > 0 ? `🔥 ${streak}-day streak · Morning review` : '📖 Morning review'
+    return { title, body: `${pick.book.title}: "${preview}"` }
+  }
+
+  return null
+}
+
+// Schedule (or reschedule) a daily 9am progress push
 export async function scheduleDailyDigest(savedBooks, streak) {
   if (!isNative()) return
   const hasPermission = await checkNotificationPermission()
@@ -73,19 +113,8 @@ export async function scheduleDailyDigest(savedBooks, streak) {
 
   await cancelDailyDigest()
 
-  // Collect modules that have highlights or notes
-  const candidates = []
-  for (const book of savedBooks) {
-    if (!book.lessonPlan) continue
-    for (const m of book.lessonPlan.modules) {
-      const snippet = m.highlights?.[0] || m.notes?.trim()?.split('\n')[0]
-      if (snippet) candidates.push({ book, module: m, snippet })
-    }
-  }
-  if (candidates.length === 0) return
-
-  const pick = candidates[Math.floor(Math.random() * candidates.length)]
-  const preview = pick.snippet.length > 90 ? pick.snippet.slice(0, 90) + '…' : pick.snippet
+  const content = buildDigestContent(savedBooks, streak)
+  if (!content) return
 
   const tomorrow9am = new Date()
   tomorrow9am.setDate(tomorrow9am.getDate() + 1)
@@ -94,8 +123,8 @@ export async function scheduleDailyDigest(savedBooks, streak) {
   await LocalNotifications.schedule({
     notifications: [{
       id: DAILY_DIGEST_ID,
-      title: `🔥 ${streak}-day streak · Morning review`,
-      body: `${pick.book.title}: "${preview}"`,
+      title: content.title,
+      body: content.body,
       schedule: { at: tomorrow9am, every: 'day', allowWhileIdle: true },
       smallIcon: 'ic_launcher_foreground',
       extra: { type: 'daily_digest' },

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import { searchBooks } from '../services/booksService'
 
 function debounce(fn, delay) {
@@ -11,14 +11,15 @@ function DropdownBook({ book, onBuildPlan, generatingId }) {
   const isGenerating = generatingId === book.id
 
   return (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 12,
-      padding: '10px 16px',
-      transition: 'background 0.1s',
-      cursor: 'default',
-    }}
-    onMouseEnter={e => e.currentTarget.style.background = 'var(--cream-2)'}
-    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+    <div
+      style={{
+        display: 'flex', alignItems: 'center', gap: 12,
+        padding: '10px 16px',
+        transition: 'background 0.1s',
+        cursor: 'default',
+      }}
+      onMouseEnter={e => e.currentTarget.style.background = 'var(--cream-2)'}
+      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
     >
       <img
         src={book.coverImage || coverFallback}
@@ -56,12 +57,11 @@ function DropdownBook({ book, onBuildPlan, generatingId }) {
   )
 }
 
-export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading, autoFocus }) {
+export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading, autoFocus, searchHistory = [], onRemoveHistory }) {
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
   const [liveResults, setLiveResults] = useState([])
   const [liveLoading, setLiveLoading] = useState(false)
-  const containerRef = useRef(null)
 
   const doLiveSearch = useCallback(
     debounce(async (q) => {
@@ -95,10 +95,19 @@ export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading
     if (e.key === 'Escape') { setLiveResults([]); e.target.blur() }
   }
 
-  const showDropdown = focused && (liveResults.length > 0 || liveLoading)
+  function runRecent(q) {
+    setQuery(q)
+    setLiveResults([])
+    onSearch(q)
+  }
+
+  const hasQuery = query.trim().length > 0
+  const showLive = focused && (liveResults.length > 0 || liveLoading) && hasQuery
+  const showRecents = focused && !hasQuery && searchHistory.length > 0
+  const showDropdown = showLive || showRecents
 
   return (
-    <div ref={containerRef} style={{ position: 'relative' }}>
+    <div style={{ position: 'relative' }}>
       <form onSubmit={handleSubmit}>
         <div style={{
           display: 'flex', gap: 8,
@@ -142,8 +151,60 @@ export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading
         </div>
       </form>
 
-      {/* Live dropdown */}
-      {showDropdown && (
+      {/* Recents dropdown */}
+      {showRecents && (
+        <div style={{
+          position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50,
+          background: 'oklch(99% 0.004 75)',
+          border: '1.5px solid var(--accent)', borderTop: '1px solid var(--border)',
+          borderRadius: '0 0 10px 10px',
+          boxShadow: '0 8px 24px oklch(18% 0.015 65 / 0.08)',
+          overflow: 'hidden',
+        }}>
+          <div style={{
+            padding: '8px 16px 4px',
+            fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600,
+            color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.08em',
+          }}>
+            Recent
+          </div>
+          {searchHistory.map((q) => (
+            <div
+              key={q}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 10,
+                padding: '9px 16px',
+                transition: 'background 0.1s', cursor: 'pointer',
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = 'var(--cream-2)'}
+              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+              onMouseDown={e => { e.preventDefault(); runRecent(q) }}
+            >
+              {/* Clock icon */}
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" style={{ color: 'var(--ink-4)', flexShrink: 0 }}>
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--ink)' }}>
+                {q}
+              </span>
+              {/* Remove button */}
+              <button
+                onMouseDown={e => { e.stopPropagation(); e.preventDefault(); onRemoveHistory?.(q) }}
+                style={{
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  color: 'var(--ink-4)', fontSize: 14, padding: '2px 4px',
+                  lineHeight: 1, borderRadius: 4,
+                }}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Live results dropdown */}
+      {showLive && (
         <div style={{
           position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50,
           background: 'oklch(99% 0.004 75)',

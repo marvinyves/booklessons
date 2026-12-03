@@ -1,7 +1,9 @@
+import { API_BASE } from './api.js'
+
 export async function generateLessonPlan(book, offset = 0) {
   const body = { title: book.title, author: book.author, summary: book.summary, offset }
 
-  const res = await fetch('/api/lesson-plan', {
+  const res = await fetch(`${API_BASE}/api/lesson-plan`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
