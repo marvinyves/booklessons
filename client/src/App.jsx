@@ -13,6 +13,7 @@ import LessonPlan from './components/LessonPlan'
 import SavedLibrary from './components/SavedLibrary'
 import LibraryView from './components/LibraryView'
 import AuthorTicker from './components/AuthorTicker'
+import RecommendationsShelf from './components/RecommendationsShelf'
 import GeneratingOverlay from './components/GeneratingOverlay'
 import LearningScience from './components/LearningScience'
 import Onboarding from './components/Onboarding'
@@ -441,6 +442,12 @@ export default function App() {
                   ))}
                 </div>
               </div>
+            )}
+            {store.savedBooks.length > 0 && (
+              <RecommendationsShelf
+                savedBooks={store.savedBooks}
+                onBuildPlan={handleBuildPlan}
+              />
             )}
             <SavedLibrary
               savedBooks={store.savedBooks}

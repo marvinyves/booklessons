@@ -8,6 +8,7 @@ import booksRouter from './routes/books.js'
 import lessonsRouter from './routes/lessons.js'
 import quizRouter from './routes/quiz.js'
 import distillRouter from './routes/distill.js'
+import recommendationsRouter from './routes/recommendations.js'
 
 dotenv.config()
 
@@ -22,6 +23,7 @@ app.use('/api/books', booksRouter)
 app.use('/api/lesson-plan', lessonsRouter)
 app.use('/api/quiz', quizRouter)
 app.use('/api/distill', distillRouter)
+app.use('/api/recommendations', recommendationsRouter)
 
 // Serve built frontend in production
 const distPath = join(__dirname, '../client/dist')
