@@ -22,7 +22,7 @@ const SECTIONS = [
 ]
 
 function parseDeepDive(text) {
-  const parts = text.split(/\*\*([^*]+)\*\*:\s*/g)
+  const parts = text.split(/\*\*([^*]+)\*\*:?\s*/g)
   if (parts.length <= 1) return [{ label: null, body: text.trim() }]
   const chunks = []
   if (parts[0].trim()) chunks.push({ label: null, body: parts[0].trim() })
