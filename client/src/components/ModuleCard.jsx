@@ -12,16 +12,16 @@ const STATUS_CONFIG = {
 }
 
 const SECTIONS = [
-  { key: 'quickSummary',         label: 'Summary' },
-  { key: 'focusedLearningBlock', label: '5-Min Block' },
-  { key: 'detailedBreakdown',    label: 'Deep Dive' },
-  { key: 'dailyReflection',      label: 'Reflection' },
-  { key: 'diffuseThinkingPrompt',label: 'Diffuse Thinking' },
-  { key: 'deliberatePracticeTask',label: 'Practice Task' },
-  { key: 'keyWisdom',            label: 'Key Wisdom' },
+  { key: 'quickSummary',          label: 'Summary',          icon: '◈', color: 'oklch(42% 0.12 168)'  },
+  { key: 'focusedLearningBlock',  label: 'Reading Block',    icon: '◷', color: 'oklch(45% 0.13 240)'  },
+  { key: 'detailedBreakdown',     label: 'Deep Dive',        icon: '⬡', color: 'oklch(42% 0.12 65)'   },
+  { key: 'dailyReflection',       label: 'Reflection',       icon: '◎', color: 'oklch(42% 0.11 310)'  },
+  { key: 'diffuseThinkingPrompt', label: 'Diffuse Thinking', icon: '〰', color: 'oklch(40% 0.10 200)'  },
+  { key: 'deliberatePracticeTask',label: 'Practice Task',    icon: '◉', color: 'oklch(38% 0.12 155)'  },
+  { key: 'keyWisdom',             label: 'Key Wisdom',       icon: '✦', color: 'oklch(40% 0.10 60)'   },
 ]
 
-export default function ModuleCard({ module, book, onStatusChange, onNotesChange, onHighlightsChange }) {
+export default function ModuleCard({ module, book, textSize = 14, onStatusChange, onNotesChange, onHighlightsChange }) {
   const [expanded, setExpanded] = useState(false)
   const [notes, setNotes] = useState(module.notes || '')
   const [highlights, setHighlights] = useState(module.highlights || [])
@@ -261,7 +261,7 @@ export default function ModuleCard({ module, book, onStatusChange, onNotesChange
             </div>
           )}
 
-          {SECTIONS.map(({ key, label }) =>
+          {SECTIONS.map(({ key, label, icon, color }) =>
             module[key] ? (
               <div
                 key={key}
@@ -271,9 +271,11 @@ export default function ModuleCard({ module, book, onStatusChange, onNotesChange
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 7 }}>
                   <p style={{
-                    fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600,
-                    color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.09em',
+                    fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 700,
+                    color, textTransform: 'uppercase', letterSpacing: '0.07em',
+                    display: 'flex', alignItems: 'center', gap: 5,
                   }}>
+                    <span style={{ fontSize: 12, lineHeight: 1, textTransform: 'none', letterSpacing: 0 }}>{icon}</span>
                     {label}
                   </p>
                   {(hoveredSection === key || highlights.some(h => h.sectionKey === key)) && (
@@ -296,7 +298,7 @@ export default function ModuleCard({ module, book, onStatusChange, onNotesChange
                 </div>
                 <p style={{
                   fontFamily: key === 'keyWisdom' ? 'var(--font-serif)' : 'var(--font-sans)',
-                  fontSize: key === 'keyWisdom' ? 17 : 14,
+                  fontSize: key === 'keyWisdom' ? textSize + 3 : textSize,
                   fontStyle: key === 'keyWisdom' ? 'italic' : 'normal',
                   fontWeight: 400,
                   color: 'var(--ink-2)', lineHeight: 1.7,
@@ -311,10 +313,11 @@ export default function ModuleCard({ module, book, onStatusChange, onNotesChange
           {/* Notes field */}
           <div style={{ marginBottom: 24 }}>
             <p style={{
-              fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600,
-              color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.09em',
-              marginBottom: 7,
+              fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 700,
+              color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '0.07em',
+              marginBottom: 7, display: 'flex', alignItems: 'center', gap: 5,
             }}>
+              <span style={{ fontSize: 12, lineHeight: 1, textTransform: 'none', letterSpacing: 0 }}>✎</span>
               Your Notes
             </p>
             <textarea
@@ -324,7 +327,7 @@ export default function ModuleCard({ module, book, onStatusChange, onNotesChange
               rows={3}
               style={{
                 width: '100%', maxWidth: '60ch',
-                fontFamily: 'var(--font-sans)', fontSize: 13.5, color: 'var(--ink-2)',
+                fontFamily: 'var(--font-sans)', fontSize: textSize, color: 'var(--ink-2)',
                 background: 'var(--cream-2)', border: '1px solid var(--border)',
                 borderRadius: 6, padding: '8px 12px', resize: 'vertical',
                 lineHeight: 1.6, outline: 'none',

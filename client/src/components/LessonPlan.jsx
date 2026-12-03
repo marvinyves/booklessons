@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import ProgressBar from './ProgressBar'
 import ModuleCard from './ModuleCard'
 import ExportMenu from './ExportMenu'
@@ -64,9 +64,25 @@ function ErrorState({ message, onRetry }) {
   )
 }
 
+const TEXT_SIZES = [13, 14, 15, 16, 18]
+const TEXT_SIZE_KEY = 'll_text_size'
+
 export default function LessonPlan({ book, onStatusChange, onNotesChange, onHighlightsChange, onBack, isGenerating, generationError, onRetry, onLoadMore, loadingMore, loadMoreError, onRetryLoadMore }) {
   const [search, setSearch] = useState('')
+  const [textSize, setTextSize] = useState(() => {
+    const saved = parseInt(localStorage.getItem(TEXT_SIZE_KEY))
+    return TEXT_SIZES.includes(saved) ? saved : 14
+  })
   const modules = book?.lessonPlan?.modules || []
+
+  const changeSize = useCallback((dir) => {
+    setTextSize(prev => {
+      const idx = TEXT_SIZES.indexOf(prev)
+      const next = TEXT_SIZES[Math.max(0, Math.min(TEXT_SIZES.length - 1, idx + dir))]
+      localStorage.setItem(TEXT_SIZE_KEY, next)
+      return next
+    })
+  }, [])
 
   const displayedModules = search.trim()
     ? modules.filter((m) => {
@@ -126,8 +142,9 @@ export default function LessonPlan({ book, onStatusChange, onNotesChange, onHigh
         <>
           <ProgressBar modules={modules} />
 
-          {/* Search */}
-          <div style={{ position: 'relative', marginBottom: 24 }}>
+          {/* Search + text size */}
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 24 }}>
+          <div style={{ position: 'relative', flex: 1 }}>
             <span style={{
               position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
               fontSize: 14, color: 'var(--ink-4)', pointerEvents: 'none',
@@ -158,6 +175,32 @@ export default function LessonPlan({ book, onStatusChange, onNotesChange, onHigh
               >✕</button>
             )}
           </div>
+          {/* Text size controls */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+            {[{ dir: -1, label: 'A', size: 11 }, { dir: 1, label: 'A', size: 15 }].map(({ dir, label, size }) => (
+              <button
+                key={dir}
+                onClick={() => changeSize(dir)}
+                disabled={dir === -1 ? textSize === TEXT_SIZES[0] : textSize === TEXT_SIZES[TEXT_SIZES.length - 1]}
+                title={dir === -1 ? 'Smaller text' : 'Larger text'}
+                style={{
+                  fontFamily: 'var(--font-serif)', fontSize: size, fontWeight: 400,
+                  color: 'var(--ink-3)', background: 'var(--cream-2)',
+                  border: '1px solid var(--border)', borderRadius: 6,
+                  width: 32, height: 36, cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  opacity: (dir === -1 ? textSize === TEXT_SIZES[0] : textSize === TEXT_SIZES[TEXT_SIZES.length - 1]) ? 0.35 : 1,
+                  transition: 'opacity 0.15s, color 0.15s',
+                  lineHeight: 1,
+                }}
+                onMouseEnter={e => { if (!e.currentTarget.disabled) e.currentTarget.style.color = 'var(--ink)' }}
+                onMouseLeave={e => { e.currentTarget.style.color = 'var(--ink-3)' }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          </div>
 
           {search && (
             <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--ink-4)', marginBottom: 16 }}>
@@ -171,6 +214,7 @@ export default function LessonPlan({ book, onStatusChange, onNotesChange, onHigh
                 key={module.id}
                 module={module}
                 book={book}
+                textSize={textSize}
                 onStatusChange={(moduleId, status) => onStatusChange(book.id, moduleId, status)}
                 onNotesChange={(moduleId, notes) => onNotesChange?.(book.id, moduleId, notes)}
                 onHighlightsChange={(moduleId, highlights) => onHighlightsChange?.(book.id, moduleId, highlights)}
