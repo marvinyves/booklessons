@@ -21,6 +21,17 @@ const SECTIONS = [
   { key: 'keyWisdom',             label: 'Key Wisdom',       icon: '✦', color: 'oklch(40% 0.10 60)'   },
 ]
 
+function parseDeepDive(text) {
+  const parts = text.split(/\*\*([^*]+)\*\*:\s*/g)
+  if (parts.length <= 1) return [{ label: null, body: text.trim() }]
+  const chunks = []
+  if (parts[0].trim()) chunks.push({ label: null, body: parts[0].trim() })
+  for (let i = 1; i < parts.length; i += 2) {
+    chunks.push({ label: parts[i], body: (parts[i + 1] || '').trim() })
+  }
+  return chunks
+}
+
 export default function ModuleCard({ module, book, textSize = 14, onStatusChange, onNotesChange, onHighlightsChange }) {
   const [expanded, setExpanded] = useState(false)
   const [notes, setNotes] = useState(module.notes || '')
@@ -310,7 +321,29 @@ export default function ModuleCard({ module, book, textSize = 14, onStatusChange
                     </button>
                   )}
                 </div>
-                {key === 'keyWisdom' ? (
+                {key === 'detailedBreakdown' ? (
+                  <div style={{ maxWidth: '60ch', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    {parseDeepDive(module[key]).map((chunk, i) => (
+                      <div key={i}>
+                        {chunk.label && (
+                          <p style={{
+                            fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 700,
+                            color: 'oklch(42% 0.12 65)', textTransform: 'uppercase',
+                            letterSpacing: '0.07em', marginBottom: 3,
+                          }}>
+                            {chunk.label}
+                          </p>
+                        )}
+                        <p style={{
+                          fontFamily: 'var(--font-sans)', fontSize: textSize,
+                          color: 'var(--ink-2)', lineHeight: 1.7, margin: 0,
+                        }}>
+                          {chunk.body}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : key === 'keyWisdom' ? (
                   <div style={{
                     borderLeft: '3px solid oklch(40% 0.10 60)',
                     background: 'oklch(40% 0.10 60 / 0.06)',
