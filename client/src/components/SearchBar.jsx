@@ -69,7 +69,7 @@ export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading
       setLiveLoading(true)
       try {
         const results = await searchBooks(q)
-        setLiveResults(results.slice(0, 6))
+        setLiveResults(results.slice(0, 8))
       } catch { setLiveResults([]) }
       finally { setLiveLoading(false) }
     }, 350),
@@ -154,12 +154,12 @@ export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading
       {/* Recents dropdown */}
       {showRecents && (
         <div style={{
-          position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50,
+          position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 300,
           background: 'oklch(99% 0.004 75)',
           border: '1.5px solid var(--accent)', borderTop: '1px solid var(--border)',
           borderRadius: '0 0 10px 10px',
           boxShadow: '0 8px 24px oklch(18% 0.015 65 / 0.08)',
-          overflow: 'hidden',
+          maxHeight: '55vh', overflowY: 'auto',
         }}>
           <div style={{
             padding: '8px 16px 4px',
@@ -206,12 +206,12 @@ export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading
       {/* Live results dropdown */}
       {showLive && (
         <div style={{
-          position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50,
+          position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 300,
           background: 'oklch(99% 0.004 75)',
           border: '1.5px solid var(--accent)', borderTop: '1px solid var(--border)',
           borderRadius: '0 0 10px 10px',
           boxShadow: '0 8px 24px oklch(18% 0.015 65 / 0.08)',
-          overflow: 'hidden',
+          maxHeight: '55vh', overflowY: 'auto',
         }}>
           {liveLoading ? (
             <div style={{ padding: '14px 16px', fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-4)' }}>
