@@ -57,7 +57,7 @@ function DropdownBook({ book, onBuildPlan, generatingId }) {
   )
 }
 
-export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading, autoFocus, searchHistory = [], onRemoveHistory }) {
+export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading, autoFocus, searchHistory = [], onRemoveHistory, dropUp = false }) {
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
   const [liveResults, setLiveResults] = useState([])
@@ -112,7 +112,7 @@ export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading
         <div style={{
           display: 'flex', gap: 8,
           border: `1.5px solid ${focused ? 'var(--accent)' : 'var(--border-2)'}`,
-          borderRadius: showDropdown ? '10px 10px 0 0' : 10,
+          borderRadius: showDropdown ? (dropUp ? '0 0 10px 10px' : '10px 10px 0 0') : 10,
           background: 'oklch(99% 0.004 75)',
           transition: 'border-color 0.15s',
           overflow: 'hidden',
@@ -154,11 +154,11 @@ export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading
       {/* Recents dropdown */}
       {showRecents && (
         <div style={{
-          position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 300,
+          position: 'absolute', ...(dropUp ? { bottom: '100%' } : { top: '100%' }), left: 0, right: 0, zIndex: 300,
           background: 'oklch(99% 0.004 75)',
-          border: '1.5px solid var(--accent)', borderTop: '1px solid var(--border)',
-          borderRadius: '0 0 10px 10px',
-          boxShadow: '0 8px 24px oklch(18% 0.015 65 / 0.08)',
+          border: '1.5px solid var(--accent)', ...(dropUp ? { borderBottom: '1px solid var(--border)' } : { borderTop: '1px solid var(--border)' }),
+          borderRadius: dropUp ? '10px 10px 0 0' : '0 0 10px 10px',
+          boxShadow: dropUp ? '0 -8px 24px oklch(18% 0.015 65 / 0.08)' : '0 8px 24px oklch(18% 0.015 65 / 0.08)',
           maxHeight: '55vh', overflowY: 'auto',
         }}>
           <div style={{
@@ -206,11 +206,11 @@ export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading
       {/* Live results dropdown */}
       {showLive && (
         <div style={{
-          position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 300,
+          position: 'absolute', ...(dropUp ? { bottom: '100%' } : { top: '100%' }), left: 0, right: 0, zIndex: 300,
           background: 'oklch(99% 0.004 75)',
-          border: '1.5px solid var(--accent)', borderTop: '1px solid var(--border)',
-          borderRadius: '0 0 10px 10px',
-          boxShadow: '0 8px 24px oklch(18% 0.015 65 / 0.08)',
+          border: '1.5px solid var(--accent)', ...(dropUp ? { borderBottom: '1px solid var(--border)' } : { borderTop: '1px solid var(--border)' }),
+          borderRadius: dropUp ? '10px 10px 0 0' : '0 0 10px 10px',
+          boxShadow: dropUp ? '0 -8px 24px oklch(18% 0.015 65 / 0.08)' : '0 8px 24px oklch(18% 0.015 65 / 0.08)',
           maxHeight: '55vh', overflowY: 'auto',
         }}>
           {liveLoading ? (

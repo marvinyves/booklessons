@@ -350,6 +350,7 @@ export default function App() {
                 generatingId={generatingId}
                 loading={searching}
                 autoFocus
+                dropUp
                 searchHistory={searchHistory}
                 onRemoveHistory={removeSearch}
               />
