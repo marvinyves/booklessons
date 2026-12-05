@@ -26,80 +26,100 @@ function progressFor(savedBooks, id) {
 
 function Tile({ book, progress, opening, onOpen }) {
   const offline = hasStarterPlan(book.slug)
+  const label = opening ? 'Opening…' : progress?.started ? 'Resume →' : offline ? 'Start lessons' : 'Build Lesson Plan'
+  const primary = !progress?.started
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(book)}
-      disabled={opening}
-      aria-label={`${book.title} by ${book.author}${offline ? ', available offline' : ''}`}
-      style={{
-        flexShrink: 0, width: COVER_W, textAlign: 'left',
-        background: 'none', border: 'none', padding: 0,
-        cursor: opening ? 'wait' : 'pointer',
-        scrollSnapAlign: 'start',
-        opacity: opening ? 0.6 : 1,
-        transition: 'opacity 0.15s, transform 0.15s',
-      }}
-      onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)' }}
-      onMouseLeave={(e) => { e.currentTarget.style.transform = 'none' }}
-    >
-      <div style={{
-        position: 'relative', width: COVER_W, height: COVER_H, boxSizing: 'border-box',
-        borderRadius: '6px 10px 10px 6px', padding: '12px 10px',
-        display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
-        background: book.cover.bg, color: book.cover.fg,
-        boxShadow: '2px 4px 12px oklch(18% 0.015 65 / 0.22)',
-        overflow: 'hidden',
-      }}>
-        <span style={{
-          fontFamily: 'var(--font-serif)', fontSize: coverFontSize(book.title), fontWeight: 600,
-          lineHeight: 1.15, letterSpacing: '-0.01em', paddingRight: 14,
+    <div style={{ flexShrink: 0, width: COVER_W, scrollSnapAlign: 'start' }}>
+      <button
+        type="button"
+        onClick={() => onOpen(book)}
+        disabled={opening}
+        aria-label={`${book.title} by ${book.author}${offline ? ', available offline' : ''}`}
+        style={{
+          display: 'block', width: '100%', textAlign: 'left',
+          background: 'none', border: 'none', padding: 0,
+          cursor: opening ? 'wait' : 'pointer',
+          opacity: opening ? 0.6 : 1,
+          transition: 'opacity 0.15s, transform 0.15s',
+        }}
+        onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)' }}
+        onMouseLeave={(e) => { e.currentTarget.style.transform = 'none' }}
+      >
+        <div style={{
+          position: 'relative', width: COVER_W, height: COVER_H, boxSizing: 'border-box',
+          borderRadius: '6px 10px 10px 6px', padding: '12px 10px',
+          display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+          background: book.cover.bg, color: book.cover.fg,
+          boxShadow: '2px 4px 12px oklch(18% 0.015 65 / 0.22)',
+          overflow: 'hidden',
+        }}>
+          <span style={{
+            fontFamily: 'var(--font-serif)', fontSize: coverFontSize(book.title), fontWeight: 600,
+            lineHeight: 1.15, letterSpacing: '-0.01em', paddingRight: 14,
+          }}>
+            {book.title}
+          </span>
+          <span style={{
+            fontFamily: 'var(--font-sans)', fontSize: 9, fontWeight: 600,
+            letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.85,
+          }}>
+            {surname(book.author)}
+          </span>
+          {offline && (
+            <span aria-hidden="true" style={{
+              position: 'absolute', top: 8, right: 8, width: 18, height: 18, borderRadius: '50%',
+              background: 'var(--cream)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+          )}
+          {progress?.started && (
+            <span aria-hidden="true" style={{
+              position: 'absolute', left: 0, right: 0, bottom: 0, height: 4,
+              background: 'oklch(0% 0 0 / 0.18)',
+            }}>
+              <span style={{
+                display: 'block', height: '100%',
+                width: `${Math.round((progress.done / progress.total) * 100)}%`,
+                background: 'var(--accent-mid)',
+              }} />
+            </span>
+          )}
+        </div>
+        <p style={{
+          fontFamily: 'var(--font-serif)', fontSize: 13, color: 'var(--ink)',
+          lineHeight: 1.3, letterSpacing: '-0.01em', margin: '8px 0 2px',
+          display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
         }}>
           {book.title}
-        </span>
-        <span style={{
-          fontFamily: 'var(--font-sans)', fontSize: 9, fontWeight: 600,
-          letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.85,
+        </p>
+        <p style={{
+          fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--ink-3)', margin: 0,
+          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
         }}>
-          {surname(book.author)}
-        </span>
-        {offline && (
-          <span aria-hidden="true" style={{
-            position: 'absolute', top: 8, right: 8, width: 18, height: 18, borderRadius: '50%',
-            background: 'var(--cream)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
-          </span>
-        )}
-        {progress?.started && (
-          <span aria-hidden="true" style={{
-            position: 'absolute', left: 0, right: 0, bottom: 0, height: 4,
-            background: 'oklch(0% 0 0 / 0.18)',
-          }}>
-            <span style={{
-              display: 'block', height: '100%',
-              width: `${Math.round((progress.done / progress.total) * 100)}%`,
-              background: 'var(--accent-mid)',
-            }} />
-          </span>
-        )}
-      </div>
-      <p style={{
-        fontFamily: 'var(--font-serif)', fontSize: 13, color: 'var(--ink)',
-        lineHeight: 1.3, letterSpacing: '-0.01em', margin: '8px 0 2px',
-        display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-      }}>
-        {book.title}
-      </p>
-      <p style={{
-        fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--ink-3)', margin: 0,
-        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-      }}>
-        {progress?.started ? `${progress.done}/${progress.total} mastered` : book.author}
-      </p>
-    </button>
+          {progress?.started ? `${progress.done}/${progress.total} mastered` : book.author}
+        </p>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onOpen(book)}
+        disabled={opening}
+        aria-label={`${label}: ${book.title}`}
+        style={{
+          marginTop: 8, width: '100%', height: 32, borderRadius: 8,
+          fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600,
+          cursor: opening ? 'wait' : 'pointer', whiteSpace: 'nowrap',
+          border: `1px solid ${primary ? 'var(--accent)' : 'var(--border-2)'}`,
+          background: primary ? 'var(--accent)' : 'transparent',
+          color: primary ? 'var(--cream)' : 'var(--accent)',
+        }}
+      >
+        {label}
+      </button>
+    </div>
   )
 }
 
