@@ -44,12 +44,14 @@ export default function StreakBadge({ streak }) {
       <span
         title={`${streak}-day streak`}
         style={{
-          fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--ink-3)',
-          display: 'flex', alignItems: 'center', gap: 3, position: 'relative',
+          fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--ink)',
+          display: 'flex', alignItems: 'center', gap: 6, position: 'relative',
+          background: 'var(--cream-2)', border: '1px solid var(--border)',
+          borderRadius: 99, padding: '5px 12px', whiteSpace: 'nowrap',
         }}
       >
         <span style={{
-          display: 'inline-block', fontSize: 15,
+          display: 'inline-block', fontSize: 14,
           animation: bursting
             ? 'streak-flame-burst 0.5s cubic-bezier(0.36,0.07,0.19,0.97) forwards'
             : 'streak-flame-idle 2.4s ease-in-out infinite',
@@ -63,6 +65,7 @@ export default function StreakBadge({ streak }) {
         }}>
           {streak}
         </span>
+        <span>day streak</span>
 
         {bursting && PARTICLES.map(p => (
           <span key={p.id} style={{

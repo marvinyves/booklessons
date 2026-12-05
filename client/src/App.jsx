@@ -20,6 +20,8 @@ import Onboarding from './components/Onboarding'
 import StatsView from './components/StatsView'
 import DistillView from './components/DistillView'
 import StreakBadge from './components/StreakBadge'
+import StarterShelf from './components/StarterShelf'
+import { loadStarterPlan } from './data/starterShelf/loaders.js'
 import SettingsPanel from './components/SettingsPanel'
 import { CLEAR_THINKING_PREVIEW } from './devPreviewData'
 
@@ -108,6 +110,7 @@ export default function App() {
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState(null)
   const [generatingId, setGeneratingId] = useState(null)
+  const [openingStarterId, setOpeningStarterId] = useState(null)
   const [generationError, setGenerationError] = useState(null)
   const [loadingMoreId, setLoadingMoreId] = useState(null)
   const [loadMoreError, setLoadMoreError] = useState(null)
@@ -172,6 +175,37 @@ export default function App() {
       )
     } finally {
       setGeneratingId(null)
+    }
+  }
+
+  // Starter Shelf books ship with their lesson plan inside the app, so they open
+  // instantly and offline. If a plan file is missing, fall back to generating it.
+  async function handleOpenStarterBook(starter) {
+    const existing = store.getBook(starter.id)
+    if (existing?.lessonPlan) {
+      handleResume(existing)
+      return
+    }
+    setOpeningStarterId(starter.id)
+    try {
+      const planModules = await loadStarterPlan(starter.slug)
+      if (!planModules) {
+        handleBuildPlan({ id: starter.id, title: starter.title, author: starter.author, summary: starter.summary })
+        return
+      }
+      store.addBook({ id: starter.id, title: starter.title, author: starter.author, summary: starter.summary, starter: true })
+      store.saveLessonPlan(starter.id, planModules.map((m) => ({
+        ...m,
+        id: crypto.randomUUID(),
+        status: 'not_started',
+        completedAt: null,
+      })))
+      setActiveBookId(starter.id)
+      setGenerationError(null)
+      setLoadMoreError(null)
+      setView('lesson')
+    } finally {
+      setOpeningStarterId(null)
     }
   }
 
@@ -506,6 +540,11 @@ export default function App() {
               savedBooks={store.savedBooks}
               onResume={handleResume}
               onViewLibrary={() => setView('library')}
+            />
+            <StarterShelf
+              savedBooks={store.savedBooks}
+              onOpenBook={handleOpenStarterBook}
+              openingId={openingStarterId}
             />
           </>
         )}
