@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import { LocalNotifications } from '@capacitor/local-notifications'
+import { Capacitor } from '@capacitor/core'
 
 const TEXT_SIZES = [13, 14, 15, 16, 18]
 
@@ -60,6 +62,44 @@ function SectionLabel({ children }) {
 
 function Divider() {
   return <div style={{ height: 1, background: 'var(--border)', margin: '2px 0' }} />
+}
+
+function TestNotificationButton() {
+  const [state, setState] = useState('idle') // idle | sent | error
+  async function sendTest() {
+    setState('idle')
+    try {
+      const { display } = await LocalNotifications.requestPermissions()
+      if (display !== 'granted') { setState('error'); return }
+      const at = new Date(Date.now() + 5000)
+      await LocalNotifications.schedule({
+        notifications: [{
+          id: 888888,
+          title: 'Lesson Leaf 📖',
+          body: 'Notifications are working!',
+          schedule: { at },
+          smallIcon: 'ic_notification',
+        }]
+      })
+      setState('sent')
+    } catch {
+      setState('error')
+    }
+    setTimeout(() => setState('idle'), 4000)
+  }
+  return (
+    <button
+      onClick={sendTest}
+      style={{
+        marginTop: 4, width: '100%', padding: '9px 0', borderRadius: 8,
+        fontFamily: 'var(--font-sans)', fontSize: 12.5, fontWeight: 500,
+        color: state === 'error' ? 'var(--error, #c0392b)' : 'var(--accent)',
+        background: 'var(--accent-light)', border: 'none', cursor: 'pointer',
+      }}
+    >
+      {state === 'sent' ? '✓ Test notification sent (5 s)' : state === 'error' ? 'Permission denied — enable in Settings' : 'Send test notification'}
+    </button>
+  )
 }
 
 export default function SettingsPanel({ dark, onToggleDark, textSize, onTextSizeChange, notifPrefs, onPrefsChange }) {
@@ -205,6 +245,9 @@ export default function SettingsPanel({ dark, onToggleDark, textSize, onTextSize
               <Row label="SRS reminders" sub="Review prompts after applying">
                 <Toggle on={notifPrefs.srs} onChange={v => onPrefsChange({ srs: v })} />
               </Row>
+              {Capacitor.isNativePlatform() && (
+                <TestNotificationButton />
+              )}
             </div>
           </div>
         </div>
