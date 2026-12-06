@@ -153,6 +153,8 @@ export default function LessonPlan({ book, textSize = 14, onStatusChange, onNote
   const [googleRating, setGoogleRating] = useState(null)
   const modules = book?.lessonPlan?.modules || []
 
+  useEffect(() => { window.scrollTo(0, 0) }, [])
+
   useEffect(() => {
     if (!book?.title) return
     // Only fetch if book doesn't already have a rating baked in
