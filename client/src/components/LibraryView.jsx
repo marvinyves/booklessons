@@ -46,7 +46,7 @@ function StatusPill({ pct, mastered, total }) {
   )
 }
 
-function BookCard({ book, onResume, onRemove }) {
+function BookCard({ book, onResume, onRemove, isStarter }) {
   const { done, total, pct, mastered } = getStats(book)
 
   return (
@@ -64,11 +64,33 @@ function BookCard({ book, onResume, onRemove }) {
     >
       {/* Cover */}
       <div style={{ position: 'relative', background: 'var(--cream-3)', aspectRatio: '3/4', maxHeight: 200, overflow: 'hidden' }}>
-        <BookCover
-          src={book.coverImage}
-          title={book.title}
-          style={{ width: '100%', height: '100%' }}
-        />
+        {book.cover ? (
+          <div style={{
+            width: '100%', height: '100%',
+            background: book.cover.bg, color: book.cover.fg,
+            display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+            padding: '12px 10px',
+          }}>
+            <span style={{
+              fontFamily: 'var(--font-serif)', fontSize: 13, fontWeight: 600,
+              lineHeight: 1.2, letterSpacing: '-0.01em',
+            }}>
+              {book.title}
+            </span>
+            <span style={{
+              fontFamily: 'var(--font-sans)', fontSize: 9, fontWeight: 600,
+              letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.85,
+            }}>
+              {book.author?.split(' ').slice(-1)[0]}
+            </span>
+          </div>
+        ) : (
+          <BookCover
+            src={book.coverImage}
+            title={book.title}
+            style={{ width: '100%', height: '100%' }}
+          />
+        )}
         {mastered > 0 && (
           <div style={{
             position: 'absolute', bottom: 8, right: 8,
@@ -134,7 +156,7 @@ function BookCard({ book, onResume, onRemove }) {
               onMouseEnter={e => e.target.style.color = 'oklch(45% 0.15 25)'}
               onMouseLeave={e => e.target.style.color = 'var(--ink-4)'}
             >
-              ✕
+              {isStarter ? 'Clear' : 'Remove'}
             </button>
             <button
               onClick={() => onResume(book)}
@@ -223,7 +245,7 @@ export default function LibraryView({ savedBooks, onResume, onRemove, onKindleIm
         gap: 16,
       }}>
         {sorted.map((book) => (
-          <BookCard key={book.id} book={book} onResume={onResume} onRemove={onRemove} />
+          <BookCard key={book.id} book={book} onResume={onResume} onRemove={onRemove} isStarter={book.id.startsWith('starter-')} />
         ))}
       </div>
     </div>

@@ -118,6 +118,42 @@ export default function App() {
   const [searchSheetOpen, setSearchSheetOpen] = useState(false)
   const [searchSheetTab, setSearchSheetTab] = useState('books') // 'books' | 'notes'
   const [kindleImportOpen, setKindleImportOpen] = useState(false)
+  const [removePending, setRemovePending] = useState(null)
+
+  function handleRemoveBook(bookId) {
+    const book = store.savedBooks.find((b) => b.id === bookId)
+    if (!book) return
+
+    if (removePending) {
+      clearTimeout(removePending.timerId)
+      if (!removePending.isStarter) store.removeBook(removePending.book.id)
+      setRemovePending(null)
+    }
+
+    const isStarter = book.id.startsWith('starter-')
+    if (isStarter) {
+      store.clearBookProgress(bookId)
+      const timerId = setTimeout(() => setRemovePending(null), 6000)
+      setRemovePending({ book, timerId, isStarter: true })
+    } else {
+      const timerId = setTimeout(() => {
+        store.removeBook(bookId)
+        setRemovePending(null)
+      }, 6000)
+      setRemovePending({ book, timerId, isStarter: false })
+    }
+  }
+
+  function handleUndoRemove() {
+    if (!removePending) return
+    clearTimeout(removePending.timerId)
+    store.restoreBook(removePending.book)
+    setRemovePending(null)
+  }
+
+  const visibleBooks = removePending && !removePending.isStarter
+    ? store.savedBooks.filter((b) => b.id !== removePending.book.id)
+    : store.savedBooks
 
   function handleSearchSheetSearch(query) {
     setSearchSheetOpen(false)
@@ -193,7 +229,7 @@ export default function App() {
         handleBuildPlan({ id: starter.id, title: starter.title, author: starter.author, summary: starter.summary })
         return
       }
-      store.addBook({ id: starter.id, title: starter.title, author: starter.author, summary: starter.summary, starter: true })
+      store.addBook({ id: starter.id, title: starter.title, author: starter.author, summary: starter.summary, cover: starter.cover, starter: true })
       store.saveLessonPlan(starter.id, planModules.map((m) => ({
         ...m,
         id: crypto.randomUUID(),
@@ -581,9 +617,9 @@ export default function App() {
 
         {view === 'library' && (
           <LibraryView
-            savedBooks={store.savedBooks}
+            savedBooks={visibleBooks}
             onResume={handleResume}
-            onRemove={store.removeBook}
+            onRemove={handleRemoveBook}
             onKindleImport={() => setKindleImportOpen(true)}
           />
         )}
@@ -596,6 +632,7 @@ export default function App() {
             onNotesChange={store.updateModuleNotes}
             onHighlightsChange={store.updateModuleHighlights}
             onBack={() => setView(searchResults.length > 0 ? 'results' : 'home')}
+            onRemove={(bookId) => { handleRemoveBook(bookId); setView('library') }}
             isGenerating={generatingId === activeBook.id}
             generationError={generatingId === null ? generationError : null}
             onRetry={() => handleBuildPlan(activeBook)}
@@ -606,6 +643,36 @@ export default function App() {
           />
         )}
       </main>
+
+      {/* Undo remove toast */}
+      {removePending && (
+        <div style={{
+          position: 'fixed', bottom: 72, left: '50%', transform: 'translateX(-50%)',
+          background: 'var(--ink)', color: 'var(--cream)',
+          fontFamily: 'var(--font-sans)', fontSize: 13,
+          display: 'flex', alignItems: 'center', gap: 12,
+          padding: '10px 16px', borderRadius: 10,
+          boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
+          zIndex: 1000, whiteSpace: 'nowrap',
+          animation: 'fadeInUp 0.2s ease',
+        }}>
+          <span>
+            {removePending.isStarter
+              ? `Progress cleared for "${removePending.book.title}"`
+              : `"${removePending.book.title}" removed`}
+          </span>
+          <button
+            onClick={handleUndoRemove}
+            style={{
+              fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600,
+              color: 'var(--accent-light)', background: 'none', border: 'none',
+              cursor: 'pointer', padding: 0,
+            }}
+          >
+            Undo
+          </button>
+        </div>
+      )}
 
       {/* Mobile bottom nav */}
       <nav className="bottom-nav">

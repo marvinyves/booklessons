@@ -4,11 +4,15 @@
 // so shelf plans match what the app produces on demand.
 //
 // Usage (from the repo root):
-//   node scripts/generate-starter-shelf.mjs                 # every book that has no plan yet
-//   node scripts/generate-starter-shelf.mjs atomic-habits   # one or more slugs (always regenerates)
-//   node scripts/generate-starter-shelf.mjs --force         # regenerate everything
+//   ANTHROPIC_API_KEY=<key> node scripts/generate-starter-shelf.mjs
+//   ANTHROPIC_API_KEY=<key> node scripts/generate-starter-shelf.mjs atomic-habits
+//   ANTHROPIC_API_KEY=<key> node scripts/generate-starter-shelf.mjs --force
 //
-// Env: EDGESWARM_API_KEY (required), SWARM_BASE_URL, SWARM_MODEL, CONCURRENCY (default 3)
+// Resume a partial run:
+//   ANTHROPIC_API_KEY=<key> PARTIAL_DIR=scripts/.generation-progress CONCURRENCY=2 node scripts/generate-starter-shelf.mjs
+//
+// Env: ANTHROPIC_API_KEY (preferred) or EDGESWARM_API_KEY (fallback),
+//      BASE_URL (override endpoint), MODEL, CONCURRENCY (default 3), PARTIAL_DIR
 
 import fs from 'node:fs/promises'
 import os from 'node:os'
@@ -18,9 +22,13 @@ import { STARTER_BOOKS } from '../client/src/data/starterShelf/books.js'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const OUT_DIR = path.join(ROOT, 'client/src/data/starterShelf/plans')
-const BASE_URL = (process.env.SWARM_BASE_URL || 'https://api.edgeswarm.io/compat/anthropic').replace(/\/$/, '')
-const MODEL = process.env.SWARM_MODEL || 'edgeswarm-auto'
-const API_KEY = process.env.EDGESWARM_API_KEY
+
+// Prefer Anthropic API; fall back to EdgeSwarm compat proxy if that key is set.
+const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY
+const EDGESWARM_KEY = process.env.EDGESWARM_API_KEY
+const API_KEY = ANTHROPIC_KEY || EDGESWARM_KEY
+const BASE_URL = (process.env.BASE_URL || (ANTHROPIC_KEY ? 'https://api.anthropic.com' : 'https://api.edgeswarm.io/compat/anthropic')).replace(/\/$/, '')
+const MODEL = process.env.MODEL || process.env.SWARM_MODEL || (ANTHROPIC_KEY ? 'claude-haiku-4-5' : 'edgeswarm-auto')
 const CONCURRENCY = Number(process.env.CONCURRENCY || 3)
 // Finished chunks are saved here so a failed run resumes instead of starting over.
 const PARTIAL_DIR = process.env.PARTIAL_DIR || path.join(os.tmpdir(), 'starter-shelf-partial')
@@ -155,7 +163,7 @@ async function exists(file) {
 
 async function main() {
   if (!API_KEY) {
-    console.error('EDGESWARM_API_KEY is not set.')
+    console.error('Set ANTHROPIC_API_KEY (or EDGESWARM_API_KEY) before running this script.')
     process.exit(1)
   }
   const args = process.argv.slice(2)

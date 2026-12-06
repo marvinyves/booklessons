@@ -64,7 +64,7 @@ function ErrorState({ message, onRetry }) {
   )
 }
 
-export default function LessonPlan({ book, textSize = 14, onStatusChange, onNotesChange, onHighlightsChange, onBack, isGenerating, generationError, onRetry, onLoadMore, loadingMore, loadMoreError, onRetryLoadMore }) {
+export default function LessonPlan({ book, textSize = 14, onStatusChange, onNotesChange, onHighlightsChange, onBack, onRemove, isGenerating, generationError, onRetry, onLoadMore, loadingMore, loadMoreError, onRetryLoadMore }) {
   const [search, setSearch] = useState('')
   const modules = book?.lessonPlan?.modules || []
 
@@ -92,7 +92,23 @@ export default function LessonPlan({ book, textSize = 14, onStatusChange, onNote
         >
           ← Back
         </button>
-        <ExportMenu book={book} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {onRemove && (
+            <button
+              onClick={() => { onRemove(book.id); onBack() }}
+              style={{
+                fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--ink-4)',
+                background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px',
+                transition: 'color 0.15s',
+              }}
+              onMouseEnter={e => e.target.style.color = 'oklch(45% 0.15 25)'}
+              onMouseLeave={e => e.target.style.color = 'var(--ink-4)'}
+            >
+              {book?.id?.startsWith('starter-') ? 'Clear progress' : 'Remove'}
+            </button>
+          )}
+          <ExportMenu book={book} />
+        </div>
       </div>
 
       {/* Book header */}
