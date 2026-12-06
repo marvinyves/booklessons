@@ -223,7 +223,7 @@ export default function App() {
         handleBuildPlan({ id: starter.id, title: starter.title, author: starter.author, summary: starter.summary })
         return
       }
-      store.addBook({ id: starter.id, title: starter.title, author: starter.author, summary: starter.summary, cover: starter.cover, starter: true })
+      store.addBook({ id: starter.id, title: starter.title, author: starter.author, summary: starter.summary, cover: starter.cover, coverImage: starter.coverImage || null, starter: true })
       store.saveLessonPlan(starter.id, planModules.map((m) => ({
         ...m,
         id: crypto.randomUUID(),
