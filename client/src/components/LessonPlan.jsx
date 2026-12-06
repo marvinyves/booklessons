@@ -182,31 +182,35 @@ export default function LessonPlan({ book, textSize = 14, onStatusChange, onNote
 
   return (
     <div>
-      {/* Full-width back nav */}
-      <button
-        onClick={onBack}
+      {/* Full-width back nav — div wrapper to avoid nested <button> */}
+      <div
         style={{
           display: 'flex',
           alignItems: 'center',
           gap: 8,
           width: '100%',
           padding: '14px 0',
-          background: 'none',
-          border: 'none',
           borderBottom: '1px solid var(--border)',
-          cursor: 'pointer',
-          color: 'var(--ink-3)',
           marginBottom: 28,
-          transition: 'color 0.15s',
+          color: 'var(--ink-3)',
         }}
-        onMouseEnter={e => e.currentTarget.style.color = 'var(--ink)'}
-        onMouseLeave={e => e.currentTarget.style.color = 'var(--ink-3)'}
       >
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <path d="M12.5 4.5L7 10L12.5 15.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-        <span style={{ fontFamily: 'var(--font-sans)', fontSize: 15, fontWeight: 500 }}>My Library</span>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }} onClick={e => e.stopPropagation()}>
+        <button
+          onClick={onBack}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 8, flex: 1,
+            background: 'none', border: 'none', cursor: 'pointer',
+            color: 'inherit', padding: 0, transition: 'color 0.15s',
+          }}
+          onMouseEnter={e => e.currentTarget.style.color = 'var(--ink)'}
+          onMouseLeave={e => e.currentTarget.style.color = 'var(--ink-3)'}
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M12.5 4.5L7 10L12.5 15.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 15, fontWeight: 500 }}>My Library</span>
+        </button>
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
           {onRemove && (
             <button
               onClick={() => { onRemove(book.id); onBack() }}
@@ -223,7 +227,7 @@ export default function LessonPlan({ book, textSize = 14, onStatusChange, onNote
           )}
           <ExportMenu book={book} />
         </div>
-      </button>
+      </div>
 
       {/* Book header */}
       <div className="book-header" style={{ marginBottom: 32, paddingBottom: 32, borderBottom: '1px solid var(--border)' }}>
