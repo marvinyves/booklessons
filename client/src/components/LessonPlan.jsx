@@ -339,19 +339,35 @@ export default function LessonPlan({ book, textSize = 14, onStatusChange, onNote
                 </div>
               )}
               {!loadMoreError && (
-                <button
-                  onClick={onLoadMore}
-                  disabled={loadingMore}
-                  style={{
-                    fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 500,
-                    color: loadingMore ? 'var(--ink-4)' : 'var(--accent)',
-                    background: 'none', border: '1.5px solid currentColor',
-                    borderRadius: 8, padding: '10px 24px', cursor: loadingMore ? 'default' : 'pointer',
-                    transition: 'opacity 0.15s',
-                  }}
-                >
-                  {loadingMore ? 'Loading next 3 lessons…' : 'Load next 3 lessons →'}
-                </button>
+                loadingMore ? (
+                  <div style={{
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10,
+                    padding: '14px 24px',
+                  }}>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"
+                      style={{ animation: 'spin 0.9s linear infinite' }}>
+                      <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                    </svg>
+                    <span style={{
+                      fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)', fontWeight: 500,
+                    }}>
+                      Generating your next lessons…
+                    </span>
+                  </div>
+                ) : (
+                  <button
+                    onClick={onLoadMore}
+                    style={{
+                      fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 500,
+                      color: 'var(--accent)',
+                      background: 'none', border: '1.5px solid currentColor',
+                      borderRadius: 8, padding: '10px 24px', cursor: 'pointer',
+                      transition: 'opacity 0.15s',
+                    }}
+                  >
+                    Load next 3 lessons →
+                  </button>
+                )
               )}
             </div>
           )}

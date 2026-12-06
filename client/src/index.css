@@ -373,6 +373,11 @@ html[data-theme="dark"] .bottom-nav {
   to   { transform: translateY(0); }
 }
 
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
 /* Starter Shelf: horizontally scrolling rows without visible scrollbars */
 .shelf-scroll {
   scrollbar-width: none;
