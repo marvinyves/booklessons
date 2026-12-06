@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { STARTER_BOOKS, SHELF_GROUPS } from '../data/starterShelf/books.js'
 import { hasStarterPlan } from '../data/starterShelf/loaders.js'
+import BookCover from './BookCover'
 
 const COVER_W = 104
 const COVER_H = 144
@@ -47,24 +48,36 @@ function Tile({ book, progress, opening, onOpen }) {
       >
         <div style={{
           position: 'relative', width: COVER_W, height: COVER_H, boxSizing: 'border-box',
-          borderRadius: '6px 10px 10px 6px', padding: '12px 10px',
-          display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
-          background: book.cover.bg, color: book.cover.fg,
+          borderRadius: '6px 10px 10px 6px',
           boxShadow: '2px 4px 12px oklch(18% 0.015 65 / 0.22)',
           overflow: 'hidden',
         }}>
-          <span style={{
-            fontFamily: 'var(--font-serif)', fontSize: coverFontSize(book.title), fontWeight: 600,
-            lineHeight: 1.15, letterSpacing: '-0.01em', paddingRight: 14,
-          }}>
-            {book.title}
-          </span>
-          <span style={{
-            fontFamily: 'var(--font-sans)', fontSize: 9, fontWeight: 600,
-            letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.85,
-          }}>
-            {surname(book.author)}
-          </span>
+          {book.coverImage ? (
+            <BookCover
+              src={book.coverImage}
+              title={book.title}
+              style={{ width: COVER_W, height: COVER_H, objectFit: 'cover', display: 'block' }}
+            />
+          ) : (
+            <div style={{
+              width: '100%', height: '100%', padding: '12px 10px', boxSizing: 'border-box',
+              display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+              background: book.cover.bg, color: book.cover.fg,
+            }}>
+              <span style={{
+                fontFamily: 'var(--font-serif)', fontSize: coverFontSize(book.title), fontWeight: 600,
+                lineHeight: 1.15, letterSpacing: '-0.01em', paddingRight: 14,
+              }}>
+                {book.title}
+              </span>
+              <span style={{
+                fontFamily: 'var(--font-sans)', fontSize: 9, fontWeight: 600,
+                letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.85,
+              }}>
+                {surname(book.author)}
+              </span>
+            </div>
+          )}
           {offline && (
             <span aria-hidden="true" style={{
               position: 'absolute', top: 8, right: 8, width: 18, height: 18, borderRadius: '50%',

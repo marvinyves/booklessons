@@ -126,22 +126,16 @@ export default function App() {
 
     if (removePending) {
       clearTimeout(removePending.timerId)
-      if (!removePending.isStarter) store.removeBook(removePending.book.id)
+      store.removeBook(removePending.book.id)
       setRemovePending(null)
     }
 
     const isStarter = book.id.startsWith('starter-')
-    if (isStarter) {
-      store.clearBookProgress(bookId)
-      const timerId = setTimeout(() => setRemovePending(null), 6000)
-      setRemovePending({ book, timerId, isStarter: true })
-    } else {
-      const timerId = setTimeout(() => {
-        store.removeBook(bookId)
-        setRemovePending(null)
-      }, 6000)
-      setRemovePending({ book, timerId, isStarter: false })
-    }
+    const timerId = setTimeout(() => {
+      store.removeBook(bookId)
+      setRemovePending(null)
+    }, 6000)
+    setRemovePending({ book, timerId, isStarter })
   }
 
   function handleUndoRemove() {
@@ -151,7 +145,7 @@ export default function App() {
     setRemovePending(null)
   }
 
-  const visibleBooks = removePending && !removePending.isStarter
+  const visibleBooks = removePending
     ? store.savedBooks.filter((b) => b.id !== removePending.book.id)
     : store.savedBooks
 
