@@ -26,8 +26,45 @@ const NAVY = ['#22324A', '#EAF0F8']
 const ROSE = ['#E8C4CC', '#4A1A26']
 const RUST = ['#B8552E', '#FFF3EA']
 
+
+const COVER_IMAGES = {
+  'atomic-habits': 'https://covers.openlibrary.org/b/id/12539702-M.jpg',
+  'the-power-of-habit': 'https://covers.openlibrary.org/b/id/9078085-M.jpg',
+  'tiny-habits': 'https://covers.openlibrary.org/b/id/9261174-M.jpg',
+  'deep-work': 'https://covers.openlibrary.org/b/id/7988607-M.jpg',
+  'essentialism': 'https://covers.openlibrary.org/b/id/7285986-M.jpg',
+  'getting-things-done': 'https://covers.openlibrary.org/b/id/109288-M.jpg',
+  'the-7-habits-of-highly-effective-people': 'https://covers.openlibrary.org/b/id/10079937-M.jpg',
+  'the-4-hour-workweek': 'https://covers.openlibrary.org/b/isbn/9780307465351-M.jpg',
+  'the-compound-effect': 'https://covers.openlibrary.org/b/id/7115046-M.jpg',
+  'think-and-grow-rich': 'https://covers.openlibrary.org/b/id/14542536-M.jpg',
+  'the-5-am-club': 'https://covers.openlibrary.org/b/id/10326643-M.jpg',
+  'mindset': 'https://covers.openlibrary.org/b/id/746414-M.jpg',
+  'grit': 'https://covers.openlibrary.org/b/id/7438753-M.jpg',
+  'cant-hurt-me': 'https://covers.openlibrary.org/b/isbn/9781544512273-M.jpg',
+  'extreme-ownership': 'https://covers.openlibrary.org/b/id/12835042-M.jpg',
+  '12-rules-for-life': 'https://covers.openlibrary.org/b/id/8131760-M.jpg',
+  'thinking-fast-and-slow': 'https://covers.openlibrary.org/b/id/13290711-M.jpg',
+  'mans-search-for-meaning': 'https://covers.openlibrary.org/b/id/8516506-M.jpg',
+  'the-subtle-art-of-not-giving-a-fck': 'https://covers.openlibrary.org/b/id/8231990-M.jpg',
+  'the-power-of-now': 'https://covers.openlibrary.org/b/id/551262-M.jpg',
+  'the-four-agreements': 'https://covers.openlibrary.org/b/id/924521-M.jpg',
+  'feeling-good': 'https://covers.openlibrary.org/b/id/7273771-M.jpg',
+  'the-gifts-of-imperfection': 'https://covers.openlibrary.org/b/id/7237826-M.jpg',
+  'ultralearning': 'https://covers.openlibrary.org/b/id/10156205-M.jpg',
+  'a-mind-for-numbers': 'https://covers.openlibrary.org/b/id/8352403-M.jpg',
+  'make-it-stick': 'https://covers.openlibrary.org/b/id/8188891-M.jpg',
+  'peak': 'https://covers.openlibrary.org/b/id/10467082-M.jpg',
+  'the-first-20-hours': 'https://covers.openlibrary.org/b/id/7288726-M.jpg',
+  'how-to-win-friends-and-influence-people': 'https://covers.openlibrary.org/b/id/13314878-M.jpg',
+  'never-split-the-difference': 'https://covers.openlibrary.org/b/id/8365942-M.jpg',
+  'crucial-conversations': 'https://covers.openlibrary.org/b/id/1711809-M.jpg',
+  'the-psychology-of-money': 'https://covers.openlibrary.org/b/id/10389354-M.jpg',
+  'rich-dad-poor-dad': 'https://covers.openlibrary.org/b/id/8315603-M.jpg',
+}
+
 function book(slug, title, author, group, cover, summary, rating, ratingsCount) {
-  return { id: `starter-${slug}`, slug, title, author, group, cover: { bg: cover[0], fg: cover[1] }, summary, ...(rating ? { rating, ratingsCount: ratingsCount || 0 } : {}) }
+  return { id: `starter-${slug}`, slug, title, author, group, cover: { bg: cover[0], fg: cover[1] }, summary, coverImage: COVER_IMAGES[slug] || null, ...(rating ? { rating, ratingsCount: ratingsCount || 0 } : {}) }
 }
 
 export const STARTER_BOOKS = [
