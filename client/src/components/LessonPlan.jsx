@@ -1,8 +1,92 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import ProgressBar from './ProgressBar'
 import ModuleCard from './ModuleCard'
 import ExportMenu from './ExportMenu'
 import BookCover from './BookCover'
+
+function StarRating({ rating, count }) {
+  if (!rating) return null
+  const full = Math.floor(rating)
+  const half = rating - full >= 0.5
+  const stars = Array.from({ length: 5 }, (_, i) => {
+    if (i < full) return 'full'
+    if (i === full && half) return 'half'
+    return 'empty'
+  })
+  const fmt = count >= 1000 ? `${(count / 1000).toFixed(0)}k` : String(count)
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+      <div style={{ display: 'flex', gap: 2 }}>
+        {stars.map((s, i) => (
+          <svg key={i} width="13" height="13" viewBox="0 0 24 24" fill={s !== 'empty' ? '#E8A020' : 'none'} stroke="#E8A020" strokeWidth="1.5">
+            {s === 'half' ? (
+              <>
+                <defs><clipPath id={`hp${i}`}><rect x="0" y="0" width="12" height="24"/></clipPath></defs>
+                <polygon points="12,2 15.1,8.3 22,9.3 17,14.1 18.2,21 12,17.8 5.8,21 7,14.1 2,9.3 8.9,8.3" stroke="#E8A020" strokeWidth="1.5" fill="none"/>
+                <polygon points="12,2 15.1,8.3 22,9.3 17,14.1 18.2,21 12,17.8 5.8,21 7,14.1 2,9.3 8.9,8.3" fill="#E8A020" clipPath={`url(#hp${i})`}/>
+              </>
+            ) : (
+              <polygon points="12,2 15.1,8.3 22,9.3 17,14.1 18.2,21 12,17.8 5.8,21 7,14.1 2,9.3 8.9,8.3"/>
+            )}
+          </svg>
+        ))}
+      </div>
+      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 500, color: 'var(--ink)' }}>{rating.toFixed(1)}</span>
+      {count > 0 && <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--ink-4)' }}>· {fmt} ratings</span>}
+    </div>
+  )
+}
+
+function AboutSection({ book, googleRating }) {
+  const [expanded, setExpanded] = useState(false)
+  const synopsis = book?.synopsis || book?.summary
+  if (!synopsis && !googleRating?.rating) return null
+
+  const isLong = synopsis && synopsis.length > 220
+  const shown = !isLong || expanded ? synopsis : synopsis.slice(0, 220).trimEnd() + '…'
+
+  return (
+    <div style={{ marginBottom: 32, paddingBottom: 32, borderBottom: '1px solid var(--border)' }}>
+      <p style={{ fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600, color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 10 }}>
+        About this book
+      </p>
+      {googleRating?.rating > 0 && (
+        <div style={{ marginBottom: 10 }}>
+          <StarRating rating={googleRating.rating} count={googleRating.count} />
+        </div>
+      )}
+      {synopsis && (
+        <>
+          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--ink-2)', lineHeight: 1.65, margin: 0 }}>
+            {shown}
+          </p>
+          {isLong && (
+            <button
+              onClick={() => setExpanded(e => !e)}
+              style={{ marginTop: 6, background: 'none', border: 'none', padding: 0, fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--accent)', cursor: 'pointer' }}
+            >
+              {expanded ? 'Show less' : 'Read more'}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+async function fetchGoogleBooksRating(title, author) {
+  try {
+    const q = encodeURIComponent(`intitle:${title} inauthor:${author}`)
+    const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=1`)
+    if (!res.ok) return null
+    const data = await res.json()
+    const info = data.items?.[0]?.volumeInfo
+    if (!info) return null
+    return { rating: info.averageRating || 0, count: info.ratingsCount || 0 }
+  } catch {
+    return null
+  }
+}
 
 function StreamingIndicator() {
   return (
@@ -66,7 +150,22 @@ function ErrorState({ message, onRetry }) {
 
 export default function LessonPlan({ book, textSize = 14, onStatusChange, onNotesChange, onHighlightsChange, onBack, onRemove, isGenerating, generationError, onRetry, onLoadMore, loadingMore, loadMoreError, onRetryLoadMore }) {
   const [search, setSearch] = useState('')
+  const [googleRating, setGoogleRating] = useState(null)
   const modules = book?.lessonPlan?.modules || []
+
+  useEffect(() => {
+    if (!book?.title) return
+    // Only fetch if book doesn't already have a rating baked in
+    if (book.rating) {
+      setGoogleRating({ rating: book.rating, count: book.ratingsCount || 0 })
+      return
+    }
+    let cancelled = false
+    fetchGoogleBooksRating(book.title, book.author).then(r => {
+      if (!cancelled) setGoogleRating(r)
+    })
+    return () => { cancelled = true }
+  }, [book?.id])
 
   const displayedModules = search.trim()
     ? modules.filter((m) => {
@@ -81,18 +180,31 @@ export default function LessonPlan({ book, textSize = 14, onStatusChange, onNote
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
-        <button onClick={onBack} style={{
-          fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)',
-          background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+      {/* Full-width back nav */}
+      <button
+        onClick={onBack}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          width: '100%',
+          padding: '14px 0',
+          background: 'none',
+          border: 'none',
+          borderBottom: '1px solid var(--border)',
+          cursor: 'pointer',
+          color: 'var(--ink-3)',
+          marginBottom: 28,
           transition: 'color 0.15s',
         }}
-        onMouseEnter={e => e.target.style.color = 'var(--ink)'}
-        onMouseLeave={e => e.target.style.color = 'var(--ink-3)'}
-        >
-          ← Back
-        </button>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        onMouseEnter={e => e.currentTarget.style.color = 'var(--ink)'}
+        onMouseLeave={e => e.currentTarget.style.color = 'var(--ink-3)'}
+      >
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M12.5 4.5L7 10L12.5 15.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+        <span style={{ fontFamily: 'var(--font-sans)', fontSize: 15, fontWeight: 500 }}>My Library</span>
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }} onClick={e => e.stopPropagation()}>
           {onRemove && (
             <button
               onClick={() => { onRemove(book.id); onBack() }}
@@ -109,10 +221,10 @@ export default function LessonPlan({ book, textSize = 14, onStatusChange, onNote
           )}
           <ExportMenu book={book} />
         </div>
-      </div>
+      </button>
 
       {/* Book header */}
-      <div className="book-header" style={{ marginBottom: 40, paddingBottom: 32, borderBottom: '1px solid var(--border)' }}>
+      <div className="book-header" style={{ marginBottom: 32, paddingBottom: 32, borderBottom: '1px solid var(--border)' }}>
         <BookCover
           src={book?.coverImage}
           title={book?.title}
@@ -133,6 +245,9 @@ export default function LessonPlan({ book, textSize = 14, onStatusChange, onNote
           </p>
         </div>
       </div>
+
+      {/* About this book */}
+      <AboutSection book={book} googleRating={googleRating} />
 
       {isGenerating ? (
         <StreamingIndicator />

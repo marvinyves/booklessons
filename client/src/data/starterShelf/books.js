@@ -26,8 +26,8 @@ const NAVY = ['#22324A', '#EAF0F8']
 const ROSE = ['#E8C4CC', '#4A1A26']
 const RUST = ['#B8552E', '#FFF3EA']
 
-function book(slug, title, author, group, cover, summary) {
-  return { id: `starter-${slug}`, slug, title, author, group, cover: { bg: cover[0], fg: cover[1] }, summary }
+function book(slug, title, author, group, cover, summary, rating, ratingsCount) {
+  return { id: `starter-${slug}`, slug, title, author, group, cover: { bg: cover[0], fg: cover[1] }, summary, ...(rating ? { rating, ratingsCount: ratingsCount || 0 } : {}) }
 }
 
 export const STARTER_BOOKS = [

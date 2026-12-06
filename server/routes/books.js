@@ -26,6 +26,8 @@ router.get('/', async (req, res) => {
               info.imageLinks?.thumbnail?.replace('http://', 'https://') ||
               info.imageLinks?.smallThumbnail?.replace('http://', 'https://') ||
               null,
+            rating: info.averageRating || null,
+            ratingsCount: info.ratingsCount || 0,
             summary: info.description
               ? info.description.substring(0, 400) + (info.description.length > 400 ? '…' : '')
               : 'No description available.',
