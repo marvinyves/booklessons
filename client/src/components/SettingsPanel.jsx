@@ -62,6 +62,7 @@ function Divider() {
   return <div style={{ height: 1, background: 'var(--border)', margin: '2px 0' }} />
 }
 
+
 export default function SettingsPanel({ dark, onToggleDark, textSize, onTextSizeChange, notifPrefs, onPrefsChange }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
