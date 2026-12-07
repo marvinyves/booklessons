@@ -74,6 +74,26 @@ const StatsIcon = () => (
     <path d="M18 20V10M12 20V4M6 20v-6" />
   </svg>
 )
+const FlatFlameIcon = () => (
+  <svg viewBox="0 0 100 120" width="34" height="41" xmlns="http://www.w3.org/2000/svg">
+    <path fill="#C0391A" d="M50,8 C66,18 82,38 78,60 C76,76 66,90 54,97 C57,87 57,75 50,67 C43,75 43,87 46,97 C34,90 24,76 22,60 C18,36 30,18 50,8 Z"/>
+    <path fill="#FFC200" d="M50,65 C58,74 62,84 58,92 C55,98 52.5,101 50,101 C47.5,101 45,98 42,92 C38,84 42,74 50,65 Z"/>
+  </svg>
+)
+const FlatBrainIcon = () => (
+  <svg viewBox="0 0 44 38" width="22" height="19" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="14" cy="18" rx="12" ry="14" fill="#F4A0A0"/>
+    <ellipse cx="30" cy="18" rx="12" ry="14" fill="#F4A0A0"/>
+    <rect x="18" y="10" width="8" height="16" rx="2" fill="#F4A0A0"/>
+    <rect x="19" y="30" width="6" height="7" rx="3" fill="#F4A0A0"/>
+    <path d="M8 12 Q12 9 16 12" fill="none" stroke="#D06060" strokeWidth="1.8" strokeLinecap="round"/>
+    <path d="M6 19 Q10 23 14 20" fill="none" stroke="#D06060" strokeWidth="1.8" strokeLinecap="round"/>
+    <path d="M9 25 Q13 22 16 25" fill="none" stroke="#D06060" strokeWidth="1.8" strokeLinecap="round"/>
+    <path d="M28 12 Q32 9 36 12" fill="none" stroke="#D06060" strokeWidth="1.8" strokeLinecap="round"/>
+    <path d="M30 20 Q34 23 38 19" fill="none" stroke="#D06060" strokeWidth="1.8" strokeLinecap="round"/>
+    <path d="M28 26 Q32 23 36 26" fill="none" stroke="#D06060" strokeWidth="1.8" strokeLinecap="round"/>
+  </svg>
+)
 
 export default function App() {
   const store = useLessonStore()
@@ -288,6 +308,8 @@ export default function App() {
 
   const generatingBook = generatingId ? store.getBook(generatingId) : null
   const dueModules = getDueModules(store.savedBooks)
+  const masteredCount = store.savedBooks.reduce((acc, b) =>
+    acc + (b.lessonPlan?.modules?.filter(m => m.status === 'applied' || m.status === 'practiced').length ?? 0), 0)
 
   const activeTab = searchSheetOpen ? 'search'
     : view === 'library' ? 'library'
@@ -428,7 +450,6 @@ export default function App() {
                 Library
               </button>
             )}
-            {store.streak > 0 && <StreakBadge streak={store.streak} />}
             <SettingsPanel
               dark={dark}
               onToggleDark={() => setDark(d => !d)}
@@ -442,7 +463,8 @@ export default function App() {
       </header>
 
       <main style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: 'var(--section-gap) var(--page-padding) 64px' }}>
-        {view === 'home' && (
+        {/* ── First-launch home (no books) ── */}
+        {view === 'home' && store.savedBooks.length === 0 && (
           <>
             <div style={{ marginBottom: 'var(--section-gap)' }}>
               <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--hero-size)', fontWeight: 300, color: 'var(--ink)', letterSpacing: '-0.02em', lineHeight: 'var(--hero-leading)', marginBottom: 12 }}>
@@ -451,44 +473,96 @@ export default function App() {
               <p style={{ fontFamily: 'var(--font-sans)', fontSize: 15, color: 'var(--ink-3)', maxWidth: '46ch', lineHeight: 1.6, marginBottom: 16 }}>
                 Search for any non-fiction book and get a structured, science-backed lesson plan — built around how you actually retain things.
               </p>
-              {store.savedBooks.length === 0 ? <Onboarding /> : <LearningScience />}
+              <Onboarding />
             </div>
             <div className="desktop-search-only">
               <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
             </div>
             <AuthorTicker />
+            <SavedLibrary
+              savedBooks={store.savedBooks}
+              onResume={handleResume}
+              onViewLibrary={() => setView('library')}
+            />
+          </>
+        )}
+
+        {/* ── Returning-user home (has books) ── */}
+        {view === 'home' && store.savedBooks.length > 0 && (
+          <>
+            {/* Streak hero card */}
+            <div style={{
+              background: 'var(--accent-light)',
+              border: '0.5px solid oklch(85% 0.06 168)',
+              borderRadius: 14,
+              padding: '14px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: 28,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <FlatFlameIcon />
+                <div>
+                  <div style={{ fontFamily: 'var(--font-serif)', fontSize: 26, fontWeight: 600, color: 'var(--accent)', letterSpacing: '-0.02em', lineHeight: 1 }}>
+                    {store.streak}
+                  </div>
+                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 10, color: 'oklch(42% 0.09 168)', fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase', marginTop: 2 }}>
+                    day streak
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 20 }}>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 600, color: 'var(--accent)', lineHeight: 1 }}>{masteredCount}</div>
+                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 10, color: 'oklch(48% 0.09 168)', letterSpacing: '0.03em', textTransform: 'uppercase', marginTop: 2 }}>mastered</div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 600, color: 'var(--accent)', lineHeight: 1 }}>{store.savedBooks.length}</div>
+                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 10, color: 'oklch(48% 0.09 168)', letterSpacing: '0.03em', textTransform: 'uppercase', marginTop: 2 }}>books</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Desktop search */}
+            <div className="desktop-search-only" style={{ marginBottom: 24 }}>
+              <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
+            </div>
+
+            {/* Review time — teal card treatment */}
             {dueModules.length > 0 && (
-              <div style={{ marginTop: 48 }}>
-                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 16 }}>
-                  Review time 🧠
+              <div style={{ marginBottom: 'var(--section-gap)' }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <FlatBrainIcon /> Review time
                 </h2>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {dueModules.map(({ book, module, daysSince }) => (
                     <button
                       key={module.id}
                       onClick={() => handleResume(book)}
                       style={{
                         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        padding: '12px 0', borderBottom: '1px solid var(--border)',
-                        background: 'none', border: 'none', borderBottom: '1px solid var(--border)',
+                        padding: '11px 14px', borderRadius: 10, gap: 12,
+                        background: 'var(--accent-light)', border: '0.5px solid oklch(85% 0.06 168)',
                         cursor: 'pointer', textAlign: 'left', width: '100%',
                         transition: 'opacity 0.15s',
                       }}
-                      onMouseEnter={e => e.currentTarget.style.opacity = '0.7'}
+                      onMouseEnter={e => e.currentTarget.style.opacity = '0.8'}
                       onMouseLeave={e => e.currentTarget.style.opacity = '1'}
                     >
-                      <div>
-                        <p style={{ fontFamily: 'var(--font-serif)', fontSize: 14, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 2 }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <p style={{ fontFamily: 'var(--font-serif)', fontSize: 13.5, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 2 }}>
                           {module.title}
                         </p>
-                        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--ink-4)' }}>
-                          {book.title} · mastered {daysSince}d ago
+                        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--ink-3)' }}>
+                          {book.title} · {daysSince}d ago
                         </p>
                       </div>
                       <span style={{
-                        fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 600,
-                        color: 'var(--applied)', background: 'oklch(93% 0.05 168)',
-                        padding: '3px 10px', borderRadius: 99, flexShrink: 0, marginLeft: 16,
+                        fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600,
+                        color: 'white', background: 'var(--accent)',
+                        padding: '4px 10px', borderRadius: 99, flexShrink: 0,
+                        letterSpacing: '0.03em',
                       }}>
                         Review
                       </span>
@@ -497,16 +571,18 @@ export default function App() {
                 </div>
               </div>
             )}
-            {store.savedBooks.length > 0 && (
-              <RecommendationsShelf
-                savedBooks={store.savedBooks}
-                onBuildPlan={handleBuildPlan}
-              />
-            )}
+
+            {/* Continue reading */}
             <SavedLibrary
               savedBooks={store.savedBooks}
               onResume={handleResume}
               onViewLibrary={() => setView('library')}
+            />
+
+            {/* Starter shelf */}
+            <RecommendationsShelf
+              savedBooks={store.savedBooks}
+              onBuildPlan={handleBuildPlan}
             />
           </>
         )}
