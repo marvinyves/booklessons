@@ -22,6 +22,7 @@ import DistillView from './components/DistillView'
 import StreakBadge from './components/StreakBadge'
 import SettingsPanel from './components/SettingsPanel'
 import { CLEAR_THINKING_PREVIEW } from './devPreviewData'
+import { FEATURED_BOOKS, getCuratedByTopic } from './data/curatedBooks'
 
 const TEXT_SIZES = [13, 14, 15, 16, 18]
 const TEXT_SIZE_KEY = 'll_text_size'
@@ -94,6 +95,34 @@ const FlatBrainIcon = () => (
     <path d="M28 26 Q32 23 36 26" fill="none" stroke="#D06060" strokeWidth="1.8" strokeLinecap="round"/>
   </svg>
 )
+
+function CuratedCard({ book, onBuildPlan }) {
+  const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(book.title)}&background=d4e8e3&color=1a4a40&size=200&font-size=0.28&bold=true`
+  return (
+    <div style={{ flexShrink: 0, width: 140, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <img
+        src={book.coverImage || fallback}
+        onError={e => { e.target.src = fallback }}
+        alt={book.title}
+        style={{ width: 140, height: 190, objectFit: 'cover', borderRadius: 6, background: 'var(--cream-3)', boxShadow: '2px 4px 12px oklch(18% 0.015 65 / 0.10)', display: 'block' }}
+      />
+      <div>
+        <p style={{ fontFamily: 'var(--font-serif)', fontSize: 12.5, color: 'var(--ink)', letterSpacing: '-0.01em', lineHeight: 1.3, marginBottom: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+          {book.title}
+        </p>
+        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 10.5, color: 'var(--ink-4)', marginBottom: 6 }}>{book.author}</p>
+      </div>
+      <button
+        onClick={() => onBuildPlan({ id: book.id, title: book.title, author: book.author })}
+        style={{ fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 500, color: 'var(--accent)', background: 'var(--accent-light)', border: 'none', cursor: 'pointer', padding: '5px 0', borderRadius: 6, textAlign: 'center', marginTop: 'auto' }}
+        onMouseEnter={e => e.currentTarget.style.background = 'oklch(90% 0.06 168)'}
+        onMouseLeave={e => e.currentTarget.style.background = 'var(--accent-light)'}
+      >
+        Lesson Plan →
+      </button>
+    </div>
+  )
+}
 
 export default function App() {
   const store = useLessonStore()
@@ -480,6 +509,22 @@ export default function App() {
               <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
             </div>
             <AuthorTicker />
+            {/* Curated starter shelf */}
+            <div style={{ marginTop: 32 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 14 }}>
+                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.01em' }}>
+                  Popular picks
+                </h2>
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--ink-4)' }}>
+                  Non-fiction essentials
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 12, scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                {FEATURED_BOOKS.map(book => (
+                  <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} />
+                ))}
+              </div>
+            </div>
             <SavedLibrary
               savedBooks={store.savedBooks}
               onResume={handleResume}
@@ -631,7 +676,7 @@ export default function App() {
                   {['All', 'Habits', 'Leadership', 'Psychology', 'Finance', 'Productivity', 'Strategy', 'Communication'].map(topic => (
                     <button
                       key={topic}
-                      onClick={() => { setSelectedTopic(topic); if (topic !== 'All') handleSearch(topic) }}
+                      onClick={() => setSelectedTopic(topic)}
                       style={{
                         padding: '5px 14px', borderRadius: 99, border: '1px solid',
                         borderColor: selectedTopic === topic ? 'oklch(70% 0.08 168)' : 'var(--border-2)',
@@ -648,8 +693,25 @@ export default function App() {
                   ))}
                 </div>
 
-                {/* Recent searches */}
-                {searchHistory.length > 0 && (
+                {/* Topic-filtered curated books */}
+                {selectedTopic !== 'All' && (() => {
+                  const topicBooks = getCuratedByTopic(selectedTopic)
+                  return topicBooks.length > 0 ? (
+                    <div style={{ marginTop: 16 }}>
+                      <p style={{ fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600, color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 12 }}>
+                        {selectedTopic} picks
+                      </p>
+                      <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 12, scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                        {topicBooks.map(book => (
+                          <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} />
+                        ))}
+                      </div>
+                    </div>
+                  ) : null
+                })()}
+
+                {/* Recent searches (shown only on All tab) */}
+                {selectedTopic === 'All' && searchHistory.length > 0 && (
                   <div style={{ marginTop: 20 }}>
                     <p style={{ fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600, color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
                       Recent
@@ -676,10 +738,17 @@ export default function App() {
                   </div>
                 )}
 
-                {searchHistory.length === 0 && (
-                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--ink-4)', marginTop: 24, lineHeight: 1.6 }}>
-                    Search any non-fiction book to build a lesson plan.
-                  </p>
+                {selectedTopic === 'All' && searchHistory.length === 0 && (
+                  <div style={{ marginTop: 16 }}>
+                    <p style={{ fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600, color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 12 }}>
+                      Popular picks
+                    </p>
+                    <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 12, scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                      {FEATURED_BOOKS.map(book => (
+                        <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} />
+                      ))}
+                    </div>
+                  </div>
                 )}
               </>
             )}
