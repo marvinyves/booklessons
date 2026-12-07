@@ -97,7 +97,7 @@ const FlatBrainIcon = () => (
 )
 
 function CuratedCard({ book, onBuildPlan }) {
-  const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(book.title)}&background=d4e8e3&color=1a4a40&size=200&font-size=0.28&bold=true`
+  const fallback = book.coverFallback || `https://ui-avatars.com/api/?name=${encodeURIComponent(book.title)}&background=d4e8e3&color=1a4a40&size=200&font-size=0.28&bold=true`
   return (
     <div style={{ flexShrink: 0, width: 140, display: 'flex', flexDirection: 'column', gap: 8 }}>
       <img
@@ -497,9 +497,23 @@ export default function App() {
         {view === 'home' && store.savedBooks.length === 0 && (
           <>
             <div style={{ marginBottom: 'var(--section-gap)' }}>
-              <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--hero-size)', fontWeight: 300, color: 'var(--ink)', letterSpacing: '-0.02em', lineHeight: 'var(--hero-leading)', marginBottom: 12 }}>
-                Every book you read<br />deserves a proper lesson.
-              </h1>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+                <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--hero-size)', fontWeight: 300, color: 'var(--ink)', letterSpacing: '-0.02em', lineHeight: 'var(--hero-leading)', margin: 0 }}>
+                  Every book you read<br />deserves a proper lesson.
+                </h1>
+                <div style={{
+                  flexShrink: 0,
+                  background: 'var(--accent-light)',
+                  border: '1px solid oklch(80% 0.07 168)',
+                  borderRadius: 99,
+                  padding: '4px 10px',
+                  fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 600,
+                  color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.08em',
+                  whiteSpace: 'nowrap', marginTop: 4,
+                }}>
+                  Science-backed
+                </div>
+              </div>
               <p style={{ fontFamily: 'var(--font-sans)', fontSize: 15, color: 'var(--ink-3)', maxWidth: '46ch', lineHeight: 1.6, marginBottom: 16 }}>
                 Search for any non-fiction book and get a structured, science-backed lesson plan — built around how you actually retain things.
               </p>

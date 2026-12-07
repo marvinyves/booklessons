@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import BookCover from './BookCover'
+import Onboarding from './Onboarding'
 
 function getStats(book) {
   if (!book.lessonPlan) return { done: 0, practiced: 0, total: 0, pct: 0, mastered: 0 }
@@ -226,6 +227,9 @@ export default function LibraryView({ savedBooks, onResume, onRemove, onKindleIm
           <BookCard key={book.id} book={book} onResume={onResume} onRemove={onRemove} />
         ))}
       </div>
+
+      {/* Learning science — shown here once user has books */}
+      <Onboarding />
     </div>
   )
 }

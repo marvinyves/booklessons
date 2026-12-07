@@ -1,4 +1,7 @@
-const cover = (title, author) =>
+const olCover = (isbn) =>
+  `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg`
+
+const avatarCover = (title) =>
   `https://ui-avatars.com/api/?name=${encodeURIComponent(title)}&background=d4e8e3&color=1a4a40&size=200&font-size=0.28&bold=true`
 
 export const CURATED_BOOKS = [
@@ -8,6 +11,7 @@ export const CURATED_BOOKS = [
     author: 'James Clear',
     topics: ['Habits', 'Productivity'],
     tagline: 'Tiny changes, remarkable results.',
+    coverImage: olCover('0735211299'),
   },
   {
     id: 'thinking-fast-slow',
@@ -15,6 +19,7 @@ export const CURATED_BOOKS = [
     author: 'Daniel Kahneman',
     topics: ['Psychology'],
     tagline: 'Two systems that drive every decision.',
+    coverImage: olCover('0374533555'),
   },
   {
     id: 'deep-work',
@@ -22,6 +27,7 @@ export const CURATED_BOOKS = [
     author: 'Cal Newport',
     topics: ['Productivity'],
     tagline: 'Focus is the new competitive advantage.',
+    coverImage: olCover('1455586692'),
   },
   {
     id: 'clear-thinking',
@@ -29,6 +35,7 @@ export const CURATED_BOOKS = [
     author: 'Shane Parrish',
     topics: ['Psychology', 'Strategy'],
     tagline: 'Better decisions start with better defaults.',
+    coverImage: olCover('0593086309'),
   },
   {
     id: 'leaders-eat-last',
@@ -36,6 +43,7 @@ export const CURATED_BOOKS = [
     author: 'Simon Sinek',
     topics: ['Leadership'],
     tagline: 'Why some teams pull together and others don\'t.',
+    coverImage: olCover('1591845327'),
   },
   {
     id: 'psychology-of-money',
@@ -43,6 +51,7 @@ export const CURATED_BOOKS = [
     author: 'Morgan Housel',
     topics: ['Finance'],
     tagline: 'How money really works in our heads.',
+    coverImage: olCover('0857197681'),
   },
   {
     id: 'never-split-difference',
@@ -50,6 +59,7 @@ export const CURATED_BOOKS = [
     author: 'Chris Voss',
     topics: ['Communication', 'Strategy'],
     tagline: 'Negotiate as if your life depended on it.',
+    coverImage: olCover('0062407805'),
   },
   {
     id: 'the-hard-thing',
@@ -57,6 +67,7 @@ export const CURATED_BOOKS = [
     author: 'Ben Horowitz',
     topics: ['Leadership', 'Strategy'],
     tagline: 'Building a business when there are no easy answers.',
+    coverImage: olCover('0062273205'),
   },
   {
     id: 'influence',
@@ -64,6 +75,7 @@ export const CURATED_BOOKS = [
     author: 'Robert Cialdini',
     topics: ['Psychology', 'Communication'],
     tagline: 'The psychology of persuasion.',
+    coverImage: olCover('006124189X'),
   },
   {
     id: 'good-to-great',
@@ -71,6 +83,7 @@ export const CURATED_BOOKS = [
     author: 'Jim Collins',
     topics: ['Leadership', 'Strategy'],
     tagline: 'Why some companies make the leap and others don\'t.',
+    coverImage: olCover('0066620996'),
   },
   {
     id: 'rich-dad-poor-dad',
@@ -78,6 +91,7 @@ export const CURATED_BOOKS = [
     author: 'Robert Kiyosaki',
     topics: ['Finance'],
     tagline: 'What the rich teach their kids about money.',
+    coverImage: olCover('1612680194'),
   },
   {
     id: 'the-7-habits',
@@ -85,6 +99,7 @@ export const CURATED_BOOKS = [
     author: 'Stephen Covey',
     topics: ['Habits', 'Leadership'],
     tagline: 'Powerful lessons in personal change.',
+    coverImage: olCover('0743269519'),
   },
   {
     id: 'flow',
@@ -92,6 +107,7 @@ export const CURATED_BOOKS = [
     author: 'Mihaly Csikszentmihalyi',
     topics: ['Psychology', 'Productivity'],
     tagline: 'The psychology of optimal experience.',
+    coverImage: olCover('0061339202'),
   },
   {
     id: 'zero-to-one',
@@ -99,6 +115,7 @@ export const CURATED_BOOKS = [
     author: 'Peter Thiel',
     topics: ['Strategy'],
     tagline: 'Notes on startups, or how to build the future.',
+    coverImage: olCover('0804139296'),
   },
   {
     id: 'the-power-of-habit',
@@ -106,6 +123,7 @@ export const CURATED_BOOKS = [
     author: 'Charles Duhigg',
     topics: ['Habits'],
     tagline: 'Why we do what we do in life and business.',
+    coverImage: olCover('081298160X'),
   },
   {
     id: 'how-to-win-friends',
@@ -113,6 +131,7 @@ export const CURATED_BOOKS = [
     author: 'Dale Carnegie',
     topics: ['Communication'],
     tagline: 'The classic guide to dealing with people.',
+    coverImage: olCover('0671027034'),
   },
   {
     id: 'shoe-dog',
@@ -120,6 +139,7 @@ export const CURATED_BOOKS = [
     author: 'Phil Knight',
     topics: ['Leadership'],
     tagline: 'A memoir by the creator of Nike.',
+    coverImage: olCover('1501135929'),
   },
   {
     id: 'the-intelligent-investor',
@@ -127,6 +147,7 @@ export const CURATED_BOOKS = [
     author: 'Benjamin Graham',
     topics: ['Finance'],
     tagline: 'The definitive book on value investing.',
+    coverImage: olCover('0060555661'),
   },
   {
     id: 'essentialism',
@@ -134,6 +155,7 @@ export const CURATED_BOOKS = [
     author: 'Greg McKeown',
     topics: ['Productivity', 'Habits'],
     tagline: 'The disciplined pursuit of less.',
+    coverImage: olCover('0804137382'),
   },
   {
     id: 'thinking-in-bets',
@@ -141,13 +163,13 @@ export const CURATED_BOOKS = [
     author: 'Annie Duke',
     topics: ['Psychology', 'Strategy'],
     tagline: 'Making smarter decisions when you don\'t have all the facts.',
+    coverImage: olCover('0735216355'),
   },
 ]
 
+// Ensure every book has a cover fallback
 CURATED_BOOKS.forEach(b => {
-  if (!b.coverImage) {
-    b.coverImage = cover(b.title, b.author)
-  }
+  b.coverFallback = avatarCover(b.title)
 })
 
 export function getCuratedByTopic(topic) {
