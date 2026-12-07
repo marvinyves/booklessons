@@ -134,6 +134,7 @@ export default function App() {
   const [activeBookId, setActiveBookId] = useState(null)
   const [searchSheetOpen, setSearchSheetOpen] = useState(false)
   const [searchSheetTab, setSearchSheetTab] = useState('books') // 'books' | 'notes'
+  const [selectedTopic, setSelectedTopic] = useState('All')
   const [kindleImportOpen, setKindleImportOpen] = useState(false)
 
   function handleSearchSheetSearch(query) {
@@ -311,7 +312,7 @@ export default function App() {
   const masteredCount = store.savedBooks.reduce((acc, b) =>
     acc + (b.lessonPlan?.modules?.filter(m => m.status === 'applied' || m.status === 'practiced').length ?? 0), 0)
 
-  const activeTab = searchSheetOpen ? 'search'
+  const activeTab = view === 'search' ? 'search'
     : view === 'library' ? 'library'
     : view === 'stats' ? 'stats'
     : 'home'
@@ -587,6 +588,139 @@ export default function App() {
           </>
         )}
 
+        {/* ── Search page ── */}
+        {view === 'search' && (
+          <>
+            <div style={{ marginBottom: 12 }}>
+              <SearchBar
+                onSearch={q => { setSelectedTopic('All'); handleSearch(q) }}
+                onBuildPlan={handleBuildPlan}
+                generatingId={generatingId}
+                loading={searching}
+                searchHistory={[]}
+                onRemoveHistory={removeSearch}
+                autoFocus
+              />
+            </div>
+
+            {/* Books / Notes tabs */}
+            <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', marginBottom: 0 }}>
+              {['books', 'notes'].map(t => (
+                <button
+                  key={t}
+                  onClick={() => setSearchSheetTab(t)}
+                  style={{
+                    flex: 1, padding: '10px 0',
+                    fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500,
+                    color: searchSheetTab === t ? 'var(--accent)' : 'var(--ink-3)',
+                    background: 'none', border: 'none', cursor: 'pointer',
+                    borderBottom: searchSheetTab === t ? '2px solid var(--accent)' : '2px solid transparent',
+                    marginBottom: -1, textTransform: 'capitalize',
+                    transition: 'color 0.15s',
+                  }}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+
+            {searchSheetTab === 'books' && (
+              <>
+                {/* Topic chips */}
+                <div style={{ display: 'flex', gap: 8, padding: '12px 0 4px', overflowX: 'auto', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}>
+                  {['All', 'Habits', 'Leadership', 'Psychology', 'Finance', 'Productivity', 'Strategy', 'Communication'].map(topic => (
+                    <button
+                      key={topic}
+                      onClick={() => { setSelectedTopic(topic); if (topic !== 'All') handleSearch(topic) }}
+                      style={{
+                        padding: '5px 14px', borderRadius: 99, border: '1px solid',
+                        borderColor: selectedTopic === topic ? 'oklch(70% 0.08 168)' : 'var(--border-2)',
+                        background: selectedTopic === topic ? 'var(--accent-light)' : 'none',
+                        color: selectedTopic === topic ? 'var(--accent)' : 'var(--ink-3)',
+                        fontFamily: 'var(--font-sans)', fontSize: 12.5,
+                        fontWeight: selectedTopic === topic ? 500 : 400,
+                        cursor: 'pointer', flexShrink: 0,
+                        transition: 'all 0.15s',
+                      }}
+                    >
+                      {topic}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Recent searches */}
+                {searchHistory.length > 0 && (
+                  <div style={{ marginTop: 20 }}>
+                    <p style={{ fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600, color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
+                      Recent
+                    </p>
+                    {searchHistory.map(q => (
+                      <div key={q} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" style={{ color: 'var(--ink-4)', flexShrink: 0 }}>
+                          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                        <button
+                          onClick={() => handleSearch(q)}
+                          style={{ flex: 1, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--ink)', padding: 0 }}
+                        >
+                          {q}
+                        </button>
+                        <button
+                          onClick={() => removeSearch(q)}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-4)', fontSize: 16, padding: '2px 4px', lineHeight: 1 }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {searchHistory.length === 0 && (
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--ink-4)', marginTop: 24, lineHeight: 1.6 }}>
+                    Search any non-fiction book to build a lesson plan.
+                  </p>
+                )}
+              </>
+            )}
+
+            {searchSheetTab === 'notes' && (() => {
+              const noteItems = store.savedBooks.flatMap(b =>
+                (b.lessonPlan?.modules || [])
+                  .filter(m => m.notes?.trim())
+                  .map(m => ({ book: b, module: m }))
+              )
+              return noteItems.length > 0 ? (
+                <div style={{ marginTop: 16 }}>
+                  {noteItems.map(({ book, module }) => (
+                    <button
+                      key={module.id}
+                      onClick={() => handleResume(book)}
+                      style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid var(--border)', padding: '12px 0', cursor: 'pointer' }}
+                    >
+                      <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--accent)', fontWeight: 600, letterSpacing: '0.03em', textTransform: 'uppercase', marginBottom: 3 }}>
+                        {book.title}
+                      </p>
+                      <p style={{ fontFamily: 'var(--font-serif)', fontSize: 13.5, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 3 }}>{module.title}</p>
+                      <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.5 }}>
+                        {module.notes.slice(0, 100)}{module.notes.length > 100 ? '…' : ''}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--ink-4)', marginTop: 24, lineHeight: 1.6 }}>
+                  Notes you write in lesson modules will appear here.
+                </p>
+              )
+            })()}
+
+            <div style={{ marginTop: 32 }}>
+              <AuthorTicker />
+            </div>
+          </>
+        )}
+
         {view === 'results' && (
           <>
             <div style={{ marginBottom: 32 }}>
@@ -657,12 +791,8 @@ export default function App() {
             key={id}
             className={`bottom-nav-tab${activeTab === id ? ' active' : ''}`}
             onClick={() => {
-              if (id === 'search') {
-                setSearchSheetOpen(s => !s)
-              } else {
-                setSearchSheetOpen(false)
-                setView(id)
-              }
+              setSearchSheetOpen(false)
+              setView(id)
             }}
           >
             <Icon />
