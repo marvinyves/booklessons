@@ -2,6 +2,13 @@ import { useState } from 'react'
 import BookCover from './BookCover'
 import Onboarding from './Onboarding'
 
+const sciencePulseStyle = `
+@keyframes sciencePulse {
+  0%, 100% { box-shadow: 0 0 0 0 oklch(55% 0.13 168 / 0.35); }
+  50% { box-shadow: 0 0 0 5px oklch(55% 0.13 168 / 0); }
+}
+`
+
 function getStats(book) {
   if (!book.lessonPlan) return { done: 0, practiced: 0, total: 0, pct: 0, mastered: 0 }
   const modules = book.lessonPlan.modules
@@ -157,6 +164,7 @@ function BookCard({ book, onResume, onRemove }) {
 
 export default function LibraryView({ savedBooks, onResume, onRemove, onKindleImport }) {
   const [sort, setSort] = useState('recent')
+  const [showScience, setShowScience] = useState(false)
 
   const sorted = [...savedBooks].sort((a, b) => {
     if (sort === 'recent') return new Date(b.lastAccessedAt) - new Date(a.lastAccessedAt)
@@ -172,15 +180,37 @@ export default function LibraryView({ savedBooks, onResume, onRemove, onKindleIm
 
   return (
     <div>
+      <style>{sciencePulseStyle}</style>
       {/* Header */}
       <div className="library-header">
-        <div>
-          <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 26, fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.02em', marginBottom: 4 }}>
-            My Library
-          </h1>
-          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)' }}>
-            {savedBooks.length} {savedBooks.length === 1 ? 'book' : 'books'} · {totalMastered} of {totalModules} modules mastered
-          </p>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+          <div>
+            <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: 26, fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.02em', marginBottom: 4 }}>
+              My Library
+            </h1>
+            <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)' }}>
+              {savedBooks.length} {savedBooks.length === 1 ? 'book' : 'books'} · {totalMastered} of {totalModules} modules mastered
+            </p>
+          </div>
+          <button
+            onClick={() => setShowScience(v => !v)}
+            style={{
+              flexShrink: 0,
+              background: showScience ? 'var(--accent)' : 'var(--accent-light)',
+              border: '1px solid oklch(80% 0.07 168)',
+              borderRadius: 99,
+              padding: '4px 10px',
+              fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 600,
+              color: showScience ? '#fff' : 'var(--accent)',
+              textTransform: 'uppercase', letterSpacing: '0.08em',
+              whiteSpace: 'nowrap', marginTop: 4,
+              cursor: 'pointer',
+              transition: 'background 0.2s, color 0.2s',
+              animation: showScience ? 'none' : 'sciencePulse 2.4s ease-in-out infinite',
+            }}
+          >
+            Learning Science
+          </button>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {onKindleImport && (
@@ -228,8 +258,8 @@ export default function LibraryView({ savedBooks, onResume, onRemove, onKindleIm
         ))}
       </div>
 
-      {/* Learning science — shown here once user has books */}
-      <Onboarding />
+      {/* Learning science — toggled by pill */}
+      {showScience && <Onboarding />}
     </div>
   )
 }
