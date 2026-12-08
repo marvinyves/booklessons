@@ -1,3 +1,10 @@
+const FlatFlameIcon = ({ size = 28 }) => (
+  <svg viewBox="0 0 100 120" width={size} height={Math.round(size * 1.2)} xmlns="http://www.w3.org/2000/svg">
+    <path fill="#C0391A" d="M50,8 C66,18 82,38 78,60 C76,76 66,90 54,97 C57,87 57,75 50,67 C43,75 43,87 46,97 C34,90 24,76 22,60 C18,36 30,18 50,8 Z"/>
+    <path fill="#FFC200" d="M50,65 C58,74 62,84 58,92 C55,98 52.5,101 50,101 C47.5,101 45,98 42,92 C38,84 42,74 50,65 Z"/>
+  </svg>
+)
+
 function formatDate(iso) {
   if (!iso) return '—'
   return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
@@ -10,9 +17,9 @@ function StatCard({ label, value, sub }) {
       borderRadius: 10, padding: '20px 22px',
       display: 'flex', flexDirection: 'column', gap: 4,
     }}>
-      <p style={{ fontFamily: 'var(--font-serif)', fontSize: 36, fontWeight: 300, color: 'var(--ink)', letterSpacing: '-0.03em', lineHeight: 1 }}>
+      <div style={{ fontFamily: 'var(--font-serif)', fontSize: 36, fontWeight: 300, color: 'var(--ink)', letterSpacing: '-0.03em', lineHeight: 1, display: 'flex', alignItems: 'center', gap: 6 }}>
         {value}
-      </p>
+      </div>
       <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
         {label}
       </p>
@@ -79,7 +86,7 @@ export default function StatsView({ savedBooks, streak, appliedStreak, totalModu
 
       {/* Stat cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 12, marginBottom: 36 }}>
-        <StatCard label="Day streak" value={streak > 0 ? `🔥 ${streak}` : '—'} sub={streak > 0 ? 'Keep it going' : 'Mark a module applied to start'} />
+        <StatCard label="Day streak" value={streak > 0 ? <><FlatFlameIcon size={30} />{streak}</> : '—'} sub={streak > 0 ? 'Keep it going' : 'Mark a module applied to start'} />
         <StatCard label="Applied streak" value={appliedStreak > 0 ? `✦ ${appliedStreak}` : '—'} sub={appliedStreak > 0 ? 'Days with real progress' : 'Practice or apply to start'} />
         <StatCard label="Modules mastered" value={totalModulesDone} sub={`of ${totalModules} total`} />
         <StatCard label="Books in library" value={totalBooks} sub={complete > 0 ? `${complete} complete` : null} />

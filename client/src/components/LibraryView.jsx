@@ -133,7 +133,7 @@ function BookCard({ book, onResume, onRemove }) {
           </span>
           <div style={{ display: 'flex', gap: 6 }}>
             <button
-              onClick={() => onRemove(book.id)}
+              onClick={() => onRemove()}
               style={{
                 fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--ink-4)',
                 background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px',
@@ -165,6 +165,7 @@ function BookCard({ book, onResume, onRemove }) {
 export default function LibraryView({ savedBooks, onResume, onRemove, onKindleImport }) {
   const [sort, setSort] = useState('recent')
   const [showScience, setShowScience] = useState(false)
+  const [confirmBook, setConfirmBook] = useState(null)
 
   const sorted = [...savedBooks].sort((a, b) => {
     if (sort === 'recent') return new Date(b.lastAccessedAt) - new Date(a.lastAccessedAt)
@@ -254,12 +255,73 @@ export default function LibraryView({ savedBooks, onResume, onRemove, onKindleIm
         gap: 16,
       }}>
         {sorted.map((book) => (
-          <BookCard key={book.id} book={book} onResume={onResume} onRemove={onRemove} />
+          <BookCard key={book.id} book={book} onResume={onResume} onRemove={() => setConfirmBook(book)} />
         ))}
       </div>
 
       {/* Learning science — toggled by pill */}
       {showScience && <Onboarding />}
+
+      {/* Delete confirmation modal */}
+      {confirmBook && (
+        <div
+          onClick={() => setConfirmBook(null)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 1000,
+            background: 'rgba(0,0,0,0.35)',
+            display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+            padding: '0 0 32px',
+          }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{
+              background: 'var(--cream)', borderRadius: 16,
+              padding: '28px 24px 24px',
+              width: '100%', maxWidth: 360,
+              boxShadow: '0 8px 40px rgba(0,0,0,0.18)',
+              display: 'flex', flexDirection: 'column', gap: 16,
+            }}
+          >
+            <div>
+              <p style={{ fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 6 }}>
+                Remove from library?
+              </p>
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.5 }}>
+                <strong style={{ color: 'var(--ink)', fontWeight: 500 }}>{confirmBook.title}</strong> and its lesson plan will be removed. This can't be undone.
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                onClick={() => setConfirmBook(null)}
+                style={{
+                  flex: 1, fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 500,
+                  color: 'var(--ink-3)', background: 'var(--cream-3)',
+                  border: '1px solid var(--border)', borderRadius: 10,
+                  padding: '12px 0', cursor: 'pointer',
+                  transition: 'opacity 0.15s',
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => { onRemove(confirmBook.id); setConfirmBook(null) }}
+                style={{
+                  flex: 1, fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 600,
+                  color: '#fff', background: 'oklch(42% 0.17 25)',
+                  border: 'none', borderRadius: 10,
+                  padding: '12px 0', cursor: 'pointer',
+                  transition: 'opacity 0.15s',
+                }}
+                onMouseEnter={e => e.target.style.opacity = '0.85'}
+                onMouseLeave={e => e.target.style.opacity = '1'}
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
