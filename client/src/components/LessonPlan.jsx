@@ -3,6 +3,7 @@ import ProgressBar from './ProgressBar'
 import ModuleCard from './ModuleCard'
 import ExportMenu from './ExportMenu'
 import BookCover from './BookCover'
+import { useTTS } from '../hooks/useTTS'
 
 function StreamingIndicator() {
   return (
@@ -68,6 +69,13 @@ export default function LessonPlan({ book, textSize = 14, onStatusChange, onNote
   const [search, setSearch] = useState('')
   const modules = book?.lessonPlan?.modules || []
 
+  const ttsSegments = modules.flatMap(m => [
+    { text: m.title },
+    ...(m.quickSummary ? [{ text: m.quickSummary }] : []),
+    ...(m.keyWisdom ? [{ text: m.keyWisdom }] : []),
+  ])
+  const { status: ttsStatus, play: ttsPlay, pause: ttsPause, stop: ttsStop } = useTTS(ttsSegments)
+
   const displayedModules = search.trim()
     ? modules.filter((m) => {
         const q = search.toLowerCase()
@@ -125,6 +133,57 @@ export default function LessonPlan({ book, textSize = 14, onStatusChange, onNote
       ) : modules.length > 0 ? (
         <>
           <ProgressBar modules={modules} />
+
+          {/* TTS audio player */}
+          {ttsSegments.length > 0 && (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 10,
+              padding: '10px 14px',
+              background: ttsStatus !== 'idle' ? 'var(--accent-light)' : 'var(--cream-2)',
+              border: `1px solid ${ttsStatus !== 'idle' ? 'oklch(85% 0.06 168)' : 'var(--border)'}`,
+              borderRadius: 8, marginBottom: 20,
+              transition: 'background 0.2s, border-color 0.2s',
+            }}>
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 600, color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.08em', flexShrink: 0 }}>
+                🎧
+              </span>
+              <button
+                onClick={ttsStatus === 'playing' ? ttsPause : ttsPlay}
+                style={{
+                  fontFamily: 'var(--font-sans)', fontSize: 12.5, fontWeight: 600,
+                  color: 'var(--accent)',
+                  background: 'none', border: '1px solid var(--accent)',
+                  borderRadius: 6, cursor: 'pointer', padding: '5px 12px',
+                  transition: 'opacity 0.15s',
+                }}
+                onMouseEnter={e => e.currentTarget.style.opacity = '0.7'}
+                onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+              >
+                {ttsStatus === 'playing' ? '⏸ Pause' : ttsStatus === 'paused' ? '▶ Resume' : '▶ Listen'}
+              </button>
+              {ttsStatus !== 'idle' && (
+                <button
+                  onClick={ttsStop}
+                  style={{
+                    fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--ink-3)',
+                    background: 'none', border: 'none', cursor: 'pointer', padding: '5px 8px',
+                  }}
+                >
+                  ■
+                </button>
+              )}
+              {ttsStatus === 'playing' && (
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--accent)', marginLeft: 2 }}>
+                  Playing lesson…
+                </span>
+              )}
+              {ttsStatus === 'paused' && (
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--ink-3)', marginLeft: 2 }}>
+                  Paused
+                </span>
+              )}
+            </div>
+          )}
 
           {/* Search bar */}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 24 }}>

@@ -644,6 +644,18 @@ export default function App() {
               savedBooks={store.savedBooks}
               onBuildPlan={handleBuildPlan}
             />
+
+            {/* Popular picks — curated starter shelf */}
+            <div style={{ marginTop: 'var(--section-gap)' }}>
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 14 }}>
+                Popular picks
+              </h2>
+              <div style={{ display: 'flex', gap: 16, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'none' }}>
+                {FEATURED_BOOKS.map(book => (
+                  <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} />
+                ))}
+              </div>
+            </div>
           </>
         )}
 
