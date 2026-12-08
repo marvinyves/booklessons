@@ -3,7 +3,7 @@ import confetti from 'canvas-confetti'
 import QuizModal from './QuizModal'
 import QuoteCard from './QuoteCard'
 import { generateQuiz } from '../services/quizService'
-import { useTTS } from '../hooks/useTTS'
+import { useTTSContext } from '../contexts/TTSContext'
 
 const STATUS_CONFIG = {
   not_started: { label: 'Not started', dot: 'var(--border-2)',   text: 'var(--ink-3)', next: 'learning',    nextLabel: 'Mark as Learning' },
@@ -53,7 +53,25 @@ export default function ModuleCard({ module, book, textSize = 14, onStatusChange
     module.dailyReflection && { text: module.dailyReflection },
     module.deliberatePracticeTask && { text: module.deliberatePracticeTask },
   ].filter(Boolean)
-  const { status: ttsStatus, play: ttsPlay, pause: ttsPause, stop: ttsStop } = useTTS(ttsSegments)
+  const { status: globalTtsStatus, track, startTrack, pause: ttsPause, resume: ttsResume } = useTTSContext()
+  const isThisModule = track?.moduleId === module.id
+  const ttsStatus = isThisModule ? globalTtsStatus : 'idle'
+
+  function handleTtsClick(e) {
+    e.stopPropagation()
+    if (isThisModule && globalTtsStatus === 'playing') {
+      ttsPause()
+    } else if (isThisModule && globalTtsStatus === 'paused') {
+      ttsResume()
+    } else {
+      startTrack(ttsSegments, {
+        moduleId: module.id,
+        moduleTitle: module.title,
+        bookTitle: book?.title,
+        book,
+      })
+    }
+  }
 
   useEffect(() => {
     setNotes(module.notes || '')
@@ -194,7 +212,7 @@ export default function ModuleCard({ module, book, textSize = 14, onStatusChange
           )}
           {/* TTS play/pause per module */}
           <button
-            onClick={e => { e.stopPropagation(); ttsStatus === 'playing' ? ttsPause() : ttsStatus === 'paused' ? ttsPlay() : ttsPlay() }}
+            onClick={handleTtsClick}
             title={ttsStatus === 'playing' ? 'Pause audio' : ttsStatus === 'paused' ? 'Resume audio' : 'Listen to this module'}
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center',

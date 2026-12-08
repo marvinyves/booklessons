@@ -21,6 +21,8 @@ import StatsView from './components/StatsView'
 import DistillView from './components/DistillView'
 import StreakBadge from './components/StreakBadge'
 import SettingsPanel from './components/SettingsPanel'
+import MiniPlayer from './components/MiniPlayer'
+import { TTSProvider } from './contexts/TTSContext'
 import { CLEAR_THINKING_PREVIEW } from './devPreviewData'
 import { FEATURED_BOOKS, getCuratedByTopic } from './data/curatedBooks'
 
@@ -347,6 +349,7 @@ export default function App() {
     : 'home'
 
   return (
+    <TTSProvider>
     <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
       {isOffline && (
         <div style={{
@@ -874,6 +877,8 @@ export default function App() {
         )}
       </main>
 
+      <MiniPlayer onNavigate={handleResume} />
+
       {/* Mobile bottom nav */}
       <nav className="bottom-nav">
         {[
@@ -896,5 +901,6 @@ export default function App() {
         ))}
       </nav>
     </div>
+    </TTSProvider>
   )
 }
