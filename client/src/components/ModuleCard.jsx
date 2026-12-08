@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti'
 import QuizModal from './QuizModal'
 import QuoteCard from './QuoteCard'
 import { generateQuiz } from '../services/quizService'
+import { useTTS } from '../hooks/useTTS'
 
 const STATUS_CONFIG = {
   not_started: { label: 'Not started', dot: 'var(--border-2)',   text: 'var(--ink-3)', next: 'learning',    nextLabel: 'Mark as Learning' },
@@ -43,6 +44,16 @@ export default function ModuleCard({ module, book, textSize = 14, onStatusChange
   const notesTimer = useRef(null)
   const status = STATUS_CONFIG[module.status] || STATUS_CONFIG.not_started
   const isApplied = module.status === 'applied'
+
+  const ttsSegments = [
+    module.title && { text: module.title },
+    module.quickSummary && { text: module.quickSummary },
+    module.detailedBreakdown && { text: module.detailedBreakdown },
+    module.keyWisdom && { text: module.keyWisdom },
+    module.dailyReflection && { text: module.dailyReflection },
+    module.deliberatePracticeTask && { text: module.deliberatePracticeTask },
+  ].filter(Boolean)
+  const { status: ttsStatus, play: ttsPlay, pause: ttsPause, stop: ttsStop } = useTTS(ttsSegments)
 
   useEffect(() => {
     setNotes(module.notes || '')
@@ -181,6 +192,25 @@ export default function ModuleCard({ module, book, textSize = 14, onStatusChange
               📌 {highlights.length}
             </span>
           )}
+          {/* TTS play/pause per module */}
+          <button
+            onClick={e => { e.stopPropagation(); ttsStatus === 'playing' ? ttsPause() : ttsStatus === 'paused' ? ttsPlay() : ttsPlay() }}
+            title={ttsStatus === 'playing' ? 'Pause audio' : ttsStatus === 'paused' ? 'Resume audio' : 'Listen to this module'}
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              width: 28, height: 28, borderRadius: '50%',
+              background: ttsStatus !== 'idle' ? 'var(--accent)' : 'var(--cream-3)',
+              border: ttsStatus !== 'idle' ? 'none' : '1px solid var(--border)',
+              cursor: 'pointer', flexShrink: 0,
+              color: ttsStatus !== 'idle' ? '#fff' : 'var(--ink-3)',
+              fontSize: 11, lineHeight: 1,
+              transition: 'background 0.15s, color 0.15s',
+            }}
+            onMouseEnter={e => { if (ttsStatus === 'idle') { e.currentTarget.style.background = 'var(--accent-light)'; e.currentTarget.style.color = 'var(--accent)' } }}
+            onMouseLeave={e => { if (ttsStatus === 'idle') { e.currentTarget.style.background = 'var(--cream-3)'; e.currentTarget.style.color = 'var(--ink-3)' } }}
+          >
+            {ttsStatus === 'playing' ? '⏸' : '▶'}
+          </button>
           {/* Status indicator */}
           <button
             onClick={cycleStatus}
