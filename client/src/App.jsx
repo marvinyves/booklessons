@@ -120,7 +120,9 @@ function CuratedCard({ book, onBuildPlan, onViewDetail, savedBooks }) {
         <p style={{ fontFamily: 'var(--font-sans)', fontSize: 10.5, color: 'var(--ink-4)', marginBottom: 6 }}>{book.author}</p>
       </div>
       <button
-        onClick={() => onViewDetail?.({ id: book.id, title: book.title, author: book.author, coverImage: book.coverImage, tagline: book.tagline })}
+        onClick={() => hasPlan
+          ? onBuildPlan({ id: book.id, title: book.title, author: book.author })
+          : onViewDetail?.({ id: book.id, title: book.title, author: book.author, coverImage: book.coverImage, tagline: book.tagline })}
         style={{ fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 500, color: 'var(--accent)', background: 'var(--accent-light)', border: 'none', cursor: 'pointer', padding: '5px 0', borderRadius: 6, textAlign: 'center', marginTop: 'auto' }}
         onMouseEnter={e => e.currentTarget.style.background = 'oklch(90% 0.06 168)'}
         onMouseLeave={e => e.currentTarget.style.background = 'var(--accent-light)'}
