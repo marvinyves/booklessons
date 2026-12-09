@@ -74,7 +74,7 @@ export default function BookDetailView({ book, onBuildPlan, onBack, savedBooks, 
   const coverFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(book.title)}&background=d4e8e3&color=1a4a40&size=200&font-size=0.28&bold=true`
   const coverUrl = googleVol?.imageLinks?.thumbnail?.replace('http://', 'https://') || book.coverImage || null
 
-  const rawDescription = googleVol?.description || book.summary || ''
+  const rawDescription = googleVol?.description || book.summary || book.tagline || ''
   const description = cleanHtml(rawDescription)
   const paragraphs = splitIntoParagraphs(description)
   const keyIdeas = extractKeyIdeas(description)
