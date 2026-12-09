@@ -63,8 +63,45 @@ const COVER_IMAGES = {
   'rich-dad-poor-dad': 'https://covers.openlibrary.org/b/id/8315603-M.jpg',
 }
 
-function book(slug, title, author, group, cover, summary, rating, ratingsCount) {
-  return { id: `starter-${slug}`, slug, title, author, group, cover: { bg: cover[0], fg: cover[1] }, summary, coverImage: COVER_IMAGES[slug] || null, ...(rating ? { rating, ratingsCount: ratingsCount || 0 } : {}) }
+// Reader ratings from Open Library (average out of 5, number of ratings), stored so the About page works offline.
+const RATINGS = {
+  'atomic-habits': [4, 1521],
+  'the-power-of-habit': [4.1, 153],
+  'tiny-habits': [3.6, 8],
+  'deep-work': [3.9, 208],
+  'essentialism': [3.9, 37],
+  'getting-things-done': [3.8, 59],
+  'the-7-habits-of-highly-effective-people': [4.1, 309],
+  'the-4-hour-workweek': [3.7, 99],
+  'the-compound-effect': [4, 22],
+  'think-and-grow-rich': [4, 641],
+  'the-5-am-club': [3.6, 49],
+  'mindset': [3.8, 62],
+  'grit': [4, 46],
+  'extreme-ownership': [4.2, 18],
+  '12-rules-for-life': [3.8, 132],
+  'thinking-fast-and-slow': [4.1, 249],
+  'the-subtle-art-of-not-giving-a-fck': [4.1, 740],
+  'the-power-of-now': [3.9, 125],
+  'the-four-agreements': [3.9, 79],
+  'feeling-good': [4.6, 10],
+  'the-gifts-of-imperfection': [4, 24],
+  'ultralearning': [4.3, 14],
+  'a-mind-for-numbers': [4.5, 19],
+  'make-it-stick': [3.8, 21],
+  'peak': [4.2, 5],
+  'the-first-20-hours': [4, 10],
+  'how-to-win-friends-and-influence-people': [4.2, 480],
+  'never-split-the-difference': [4.2, 79],
+  'crucial-conversations': [4.1, 32],
+  'the-psychology-of-money': [4, 445],
+  'rich-dad-poor-dad': [4, 1273],
+  'cant-hurt-me': [4.2, 221],
+}
+
+function book(slug, title, author, group, cover, summary) {
+  const [rating, ratingsCount] = RATINGS[slug] || []
+  return { id: `starter-${slug}`, slug, title, author, group, cover: { bg: cover[0], fg: cover[1] }, summary, coverImage: COVER_IMAGES[slug] || null, ...(rating ? { rating, ratingsCount } : {}) }
 }
 
 export const STARTER_BOOKS = [

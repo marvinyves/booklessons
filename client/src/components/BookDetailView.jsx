@@ -75,13 +75,20 @@ export default function BookDetailView({ book, onBuildPlan, onBack, savedBooks, 
   const coverFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(book.title)}&background=d4e8e3&color=1a4a40&size=200&font-size=0.28&bold=true`
   const coverUrl = googleVol?.imageLinks?.thumbnail?.replace('http://', 'https://') || book.coverImage || null
 
-  const rawDescription = googleVol?.description || book.summary || book.tagline || ''
+  const isStarter = !!book.slug
+  const rawDescription = isStarter
+    ? (book.summary || googleVol?.description || '')
+    : (googleVol?.description || book.summary || book.tagline || '')
   const description = cleanHtml(rawDescription)
   const paragraphs = splitIntoParagraphs(description)
   const keyIdeas = extractKeyIdeas(description)
 
-  const rating = googleVol?.averageRating
-  const ratingsCount = googleVol?.ratingsCount
+  const storedRating = isStarter && book.rating
+  const rating = storedRating ? book.rating : (googleVol?.averageRating ?? book.rating)
+  const ratingsCount = storedRating ? book.ratingsCount : (googleVol?.ratingsCount ?? book.ratingsCount)
+  const ratingLabel = storedRating ? 'Reader rating · Open Library' : 'Google Books score'
+  const started = !!savedBook?.lessonPlan?.modules?.some(m => m.status !== 'not_started')
+  const showLoading = loading && !rating && !description
   const pageCount = googleVol?.pageCount
   const categories = googleVol?.categories || []
   const year = (googleVol?.publishedDate || book.publishedYear || '').toString().slice(0, 4)
@@ -160,9 +167,9 @@ export default function BookDetailView({ book, onBuildPlan, onBack, savedBooks, 
           background: 'white', boxShadow: '0 1px 4px oklch(18% 0.015 65 / 0.12)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           flexShrink: 0, fontSize: 15, fontWeight: 700,
-          fontFamily: 'var(--font-sans)', color: '#4285f4',
+          fontFamily: 'var(--font-sans)', color: storedRating ? '#f59e0b' : '#4285f4',
         }}>
-          G
+          {storedRating ? '★' : 'G'}
         </div>
         <div>
           <p style={{
@@ -170,9 +177,9 @@ export default function BookDetailView({ book, onBuildPlan, onBack, savedBooks, 
             textTransform: 'uppercase', letterSpacing: '0.07em',
             color: 'var(--ink-4)', marginBottom: 5,
           }}>
-            Google Books score
+            {ratingLabel}
           </p>
-          {loading ? (
+          {loading && !rating && !storedRating ? (
             <div style={{ height: 16, width: 130, background: 'var(--cream-3)', borderRadius: 4 }} />
           ) : rating ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
@@ -191,14 +198,14 @@ export default function BookDetailView({ book, onBuildPlan, onBack, savedBooks, 
             </div>
           ) : (
             <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--ink-4)' }}>
-              Not rated on Google Books
+              Rating unavailable right now
             </p>
           )}
         </div>
       </div>
 
       {/* Description */}
-      {(description || loading) && (
+      {(description || showLoading) && (
         <div style={{ marginBottom: 24 }}>
           <p style={{
             fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600,
@@ -207,7 +214,7 @@ export default function BookDetailView({ book, onBuildPlan, onBack, savedBooks, 
           }}>
             About this book
           </p>
-          {loading ? (
+          {showLoading ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {[100, 85, 70].map((w, i) => (
                 <div key={i} style={{ height: 14, background: 'var(--cream-3)', borderRadius: 3, width: `${w}%`, animation: 'detail-pulse 1.5s ease-in-out infinite' }} />
@@ -228,7 +235,7 @@ export default function BookDetailView({ book, onBuildPlan, onBack, savedBooks, 
       )}
 
       {/* Key ideas */}
-      {keyIdeas.length > 0 && (
+      {keyIdeas.length > 1 && (
         <div style={{ marginBottom: 32 }}>
           <p style={{
             fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600,
@@ -280,7 +287,7 @@ export default function BookDetailView({ book, onBuildPlan, onBack, savedBooks, 
         onMouseEnter={e => { if (!isGenerating) e.currentTarget.style.opacity = '0.88' }}
         onMouseLeave={e => { e.currentTarget.style.opacity = '1' }}
       >
-        {isGenerating ? 'Generating…' : hasLessonPlan ? 'Open Lesson Plan' : 'Build Lesson Plan'}
+        {isGenerating ? 'Generating…' : isStarter ? (started ? 'Resume lessons' : 'Start lessons') : hasLessonPlan ? 'Open Lesson Plan' : 'Build Lesson Plan'}
       </button>
 
       <style>{`

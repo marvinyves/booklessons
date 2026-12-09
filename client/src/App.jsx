@@ -583,7 +583,7 @@ export default function App() {
               <SearchBar aiMode={aiMode} onToggleAi={handleToggleAiMode} onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
             </div>
             <AuthorTicker />
-            <StarterShelf savedBooks={store.savedBooks} onOpenBook={handleOpenStarterBook} openingId={openingStarterId} />
+            <StarterShelf savedBooks={store.savedBooks} onOpenBook={handleOpenStarterBook} onViewDetail={handleViewDetail} openingId={openingStarterId} />
             <SavedLibrary
               savedBooks={store.savedBooks}
               onResume={handleResume}
@@ -695,7 +695,7 @@ export default function App() {
             />
 
             {/* Starter shelf */}
-            <StarterShelf savedBooks={store.savedBooks} onOpenBook={handleOpenStarterBook} openingId={openingStarterId} />
+            <StarterShelf savedBooks={store.savedBooks} onOpenBook={handleOpenStarterBook} onViewDetail={handleViewDetail} openingId={openingStarterId} />
           </>
         )}
 
@@ -807,7 +807,7 @@ export default function App() {
                 )}
 
                 {selectedTopic === 'All' && searchHistory.length === 0 && (
-                  <StarterShelf savedBooks={store.savedBooks} onOpenBook={(b) => { setSearchSheetOpen(false); handleOpenStarterBook(b) }} openingId={openingStarterId} />
+                  <StarterShelf savedBooks={store.savedBooks} onOpenBook={(b) => { setSearchSheetOpen(false); handleOpenStarterBook(b) }} onViewDetail={(b) => { setSearchSheetOpen(false); handleViewDetail(b) }} openingId={openingStarterId} />
                 )}
               </>
             )}
@@ -892,7 +892,7 @@ export default function App() {
         {view === 'book-detail' && detailBook && (
           <BookDetailView
             book={detailBook}
-            onBuildPlan={(book) => { handleBuildPlan(book) }}
+            onBuildPlan={(b) => (b.slug ? handleOpenStarterBook(b) : handleBuildPlan(b))}
             onBack={() => setView(detailOriginView)}
             savedBooks={store.savedBooks}
             generatingId={generatingId}

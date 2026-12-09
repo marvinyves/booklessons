@@ -26,7 +26,7 @@ function progressFor(savedBooks, book) {
   return { done, total: mods.length, started: mods.some((m) => m.status !== 'not_started') }
 }
 
-function Tile({ book, progress, opening, onOpen }) {
+function Tile({ book, progress, opening, onOpen, onViewDetail }) {
   const offline = hasStarterPlan(book.slug)
   const label = opening ? 'Opening…' : progress?.started ? 'Resume →' : offline ? 'Start lessons' : 'Build Lesson Plan'
   const primary = !progress?.started
@@ -34,9 +34,9 @@ function Tile({ book, progress, opening, onOpen }) {
     <div style={{ flexShrink: 0, width: COVER_W, scrollSnapAlign: 'start' }}>
       <button
         type="button"
-        onClick={() => onOpen(book)}
+        onClick={() => (onViewDetail || onOpen)(book)}
         disabled={opening}
-        aria-label={`${book.title} by ${book.author}${offline ? ', available offline' : ''}`}
+        aria-label={`About ${book.title} by ${book.author}${offline ? ', available offline' : ''}`}
         style={{
           display: 'block', width: '100%', textAlign: 'left',
           background: 'none', border: 'none', padding: 0,
@@ -137,7 +137,7 @@ function Tile({ book, progress, opening, onOpen }) {
   )
 }
 
-export default function StarterShelf({ savedBooks, onOpenBook, openingId }) {
+export default function StarterShelf({ savedBooks, onOpenBook, onViewDetail, openingId }) {
   const [group, setGroup] = useState('All')
   const groups = group === 'All' ? SHELF_GROUPS : [group]
 
@@ -213,6 +213,7 @@ export default function StarterShelf({ savedBooks, onOpenBook, openingId }) {
                     progress={progressFor(savedBooks, b)}
                     opening={openingId === b.id}
                     onOpen={onOpenBook}
+                    onViewDetail={onViewDetail}
                   />
                 ))}
               </div>
