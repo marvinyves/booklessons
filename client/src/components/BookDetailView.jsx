@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { findSavedBook } from '../hooks/useLessonStore'
+import { API_BASE } from '../services/api.js'
 
 function Stars({ rating }) {
   return (
@@ -60,10 +61,14 @@ export default function BookDetailView({ book, onBuildPlan, onBack, savedBooks, 
   useEffect(() => {
     setLoading(true)
     setGoogleVol(null)
-    const q = encodeURIComponent(`${book.title} ${book.author || ''}`.trim())
-    fetch(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=1`)
-      .then(r => r.json())
-      .then(data => { if (data.items?.[0]) setGoogleVol(data.items[0].volumeInfo) })
+    const params = new URLSearchParams({ title: book.title, author: book.author || '' })
+    fetch(`${API_BASE}/api/rating?${params}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (data && (data.averageRating || data.description || data.thumbnail)) {
+          setGoogleVol({ ...data, imageLinks: data.thumbnail ? { thumbnail: data.thumbnail } : undefined })
+        }
+      })
       .catch(() => {})
       .finally(() => setLoading(false))
   }, [book.id || book.title])
