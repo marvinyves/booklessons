@@ -20,6 +20,8 @@ import Onboarding from './components/Onboarding'
 import StatsView from './components/StatsView'
 import DistillView from './components/DistillView'
 import StreakBadge from './components/StreakBadge'
+import StarterShelf from './components/StarterShelf'
+import { loadStarterPlan } from './data/starterShelf/loaders.js'
 import SettingsPanel from './components/SettingsPanel'
 import MiniPlayer from './components/MiniPlayer'
 import BookDetailView from './components/BookDetailView'
@@ -27,8 +29,6 @@ import DailyInsightCard from './components/DailyInsightCard'
 import { TTSProvider } from './contexts/TTSContext'
 import { CLEAR_THINKING_PREVIEW } from './devPreviewData'
 import { getCuratedByTopic } from './data/curatedBooks'
-import StarterShelf from './components/StarterShelf'
-import { loadStarterPlan } from './data/starterShelf/loaders'
 
 const TEXT_SIZES = [13, 14, 15, 16, 18]
 const TEXT_SIZE_KEY = 'll_text_size'
@@ -170,17 +170,47 @@ export default function App() {
   const [aiMode, setAiMode] = useState(false)
   const [lastQuery, setLastQuery] = useState('')
   const [generatingId, setGeneratingId] = useState(null)
+  const [openingStarterId, setOpeningStarterId] = useState(null)
   const [generationError, setGenerationError] = useState(null)
   const [loadingMoreId, setLoadingMoreId] = useState(null)
   const [loadMoreError, setLoadMoreError] = useState(null)
   const [activeBookId, setActiveBookId] = useState(null)
-  const [openingStarterId, setOpeningStarterId] = useState(null)
   const [detailBook, setDetailBook] = useState(null)
   const [detailOriginView, setDetailOriginView] = useState('home')
   const [searchSheetOpen, setSearchSheetOpen] = useState(false)
   const [searchSheetTab, setSearchSheetTab] = useState('books') // 'books' | 'notes'
   const [selectedTopic, setSelectedTopic] = useState('All')
   const [kindleImportOpen, setKindleImportOpen] = useState(false)
+  const [removePending, setRemovePending] = useState(null)
+
+  function handleRemoveBook(bookId) {
+    const book = store.savedBooks.find((b) => b.id === bookId)
+    if (!book) return
+
+    if (removePending) {
+      clearTimeout(removePending.timerId)
+      store.removeBook(removePending.book.id)
+      setRemovePending(null)
+    }
+
+    const isStarter = book.id.startsWith('starter-')
+    const timerId = setTimeout(() => {
+      store.removeBook(bookId)
+      setRemovePending(null)
+    }, 6000)
+    setRemovePending({ book, timerId, isStarter })
+  }
+
+  function handleUndoRemove() {
+    if (!removePending) return
+    clearTimeout(removePending.timerId)
+    store.restoreBook(removePending.book)
+    setRemovePending(null)
+  }
+
+  const visibleBooks = removePending
+    ? store.savedBooks.filter((b) => b.id !== removePending.book.id)
+    : store.savedBooks
 
   function handleSearchSheetSearch(query) {
     setSearchSheetOpen(false)
@@ -882,9 +912,9 @@ export default function App() {
 
         {view === 'library' && (
           <LibraryView
-            savedBooks={store.savedBooks}
+            savedBooks={visibleBooks}
             onResume={handleResume}
-            onRemove={store.removeBook}
+            onRemove={handleRemoveBook}
             onKindleImport={() => setKindleImportOpen(true)}
           />
         )}
@@ -907,6 +937,7 @@ export default function App() {
             onNotesChange={store.updateModuleNotes}
             onHighlightsChange={store.updateModuleHighlights}
             onBack={() => setView(searchResults.length > 0 ? 'results' : 'home')}
+            onRemove={(bookId) => { handleRemoveBook(bookId); setView('library') }}
             isGenerating={generatingId === activeBook.id}
             generationError={generatingId === null ? generationError : null}
             onRetry={() => handleBuildPlan(activeBook)}
@@ -919,6 +950,36 @@ export default function App() {
       </main>
 
       <MiniPlayer onNavigate={handleResume} />
+
+      {/* Undo remove toast */}
+      {removePending && (
+        <div style={{
+          position: 'fixed', bottom: 72, left: '50%', transform: 'translateX(-50%)',
+          background: 'var(--ink)', color: 'var(--cream)',
+          fontFamily: 'var(--font-sans)', fontSize: 13,
+          display: 'flex', alignItems: 'center', gap: 12,
+          padding: '10px 16px', borderRadius: 10,
+          boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
+          zIndex: 1000, whiteSpace: 'nowrap',
+          animation: 'fadeInUp 0.2s ease',
+        }}>
+          <span>
+            {removePending.isStarter
+              ? `Progress cleared for "${removePending.book.title}"`
+              : `"${removePending.book.title}" removed`}
+          </span>
+          <button
+            onClick={handleUndoRemove}
+            style={{
+              fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600,
+              color: 'var(--accent-light)', background: 'none', border: 'none',
+              cursor: 'pointer', padding: 0,
+            }}
+          >
+            Undo
+          </button>
+        </div>
+      )}
 
       {/* Mobile bottom nav */}
       <nav className="bottom-nav">

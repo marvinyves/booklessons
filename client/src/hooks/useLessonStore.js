@@ -190,6 +190,24 @@ export function useLessonStore() {
     }))
   }
 
+  function clearBookProgress(bookId) {
+    setSession((prev) => ({
+      ...prev,
+      savedBooks: prev.savedBooks.map((b) =>
+        b.id === bookId ? { ...b, lessonPlan: null } : b
+      ),
+    }))
+  }
+
+  function restoreBook(book) {
+    setSession((prev) => ({
+      ...prev,
+      savedBooks: prev.savedBooks.some((b) => b.id === book.id)
+        ? prev.savedBooks.map((b) => (b.id === book.id ? book : b))
+        : [book, ...prev.savedBooks],
+    }))
+  }
+
   function getBook(bookId) {
     return savedBooks.find((b) => b.id === bookId) || null
   }
@@ -202,6 +220,8 @@ export function useLessonStore() {
     totalModulesDone,
     addBook,
     removeBook,
+    clearBookProgress,
+    restoreBook,
     saveLessonPlan,
     appendModules,
     updateModuleStatus,

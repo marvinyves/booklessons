@@ -54,8 +54,20 @@ function StatusPill({ pct, mastered, total }) {
   )
 }
 
-function BookCard({ book, onResume, onRemove }) {
+function TrashIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="3 6 5 6 21 6"/>
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+      <path d="M10 11v6M14 11v6"/>
+      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+    </svg>
+  )
+}
+
+function BookCard({ book, onResume, onRemove, isStarter }) {
   const { done, total, pct, mastered } = getStats(book)
+  const coverSrc = book.coverImage || null
 
   return (
     <div style={{
@@ -72,11 +84,60 @@ function BookCard({ book, onResume, onRemove }) {
     >
       {/* Cover */}
       <div style={{ position: 'relative', background: 'var(--cream-3)', aspectRatio: '3/4', maxHeight: 200, overflow: 'hidden' }}>
-        <BookCover
-          src={book.coverImage}
-          title={book.title}
-          style={{ width: '100%', height: '100%' }}
-        />
+        {coverSrc ? (
+          <BookCover
+            src={coverSrc}
+            title={book.title}
+            style={{ width: '100%', height: '100%' }}
+          />
+        ) : book.cover ? (
+          <div style={{
+            width: '100%', height: '100%',
+            background: book.cover.bg, color: book.cover.fg,
+            display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+            padding: '12px 10px',
+          }}>
+            <span style={{
+              fontFamily: 'var(--font-serif)', fontSize: 13, fontWeight: 600,
+              lineHeight: 1.2, letterSpacing: '-0.01em',
+            }}>
+              {book.title}
+            </span>
+            <span style={{
+              fontFamily: 'var(--font-sans)', fontSize: 9, fontWeight: 600,
+              letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.85,
+            }}>
+              {book.author?.split(' ').slice(-1)[0]}
+            </span>
+          </div>
+        ) : (
+          <BookCover
+            src={book.coverImage}
+            title={book.title}
+            style={{ width: '100%', height: '100%' }}
+          />
+        )}
+
+        {/* Delete button — always visible, top-right corner */}
+        <button
+          onClick={(e) => { e.stopPropagation(); onRemove(book.id) }}
+          title={isStarter ? 'Clear progress' : 'Remove book'}
+          style={{
+            position: 'absolute', top: 7, right: 7,
+            width: 30, height: 30,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: 'rgba(0,0,0,0.45)',
+            backdropFilter: 'blur(4px)',
+            border: 'none', borderRadius: '50%',
+            color: '#fff', cursor: 'pointer',
+            transition: 'background 0.15s, transform 0.1s',
+          }}
+          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(180,30,30,0.85)'; e.currentTarget.style.transform = 'scale(1.1)' }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(0,0,0,0.45)'; e.currentTarget.style.transform = 'scale(1)' }}
+        >
+          <TrashIcon />
+        </button>
+
         {mastered > 0 && (
           <div style={{
             position: 'absolute', bottom: 8, right: 8,

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import confetti from 'canvas-confetti'
 import QuizModal from './QuizModal'
 import QuoteCard from './QuoteCard'
@@ -244,6 +244,24 @@ export default function ModuleCard({ module, book, textSize = 14, onStatusChange
             {quizLoading ? 'Loading quiz…' : status.label}
           </button>
 
+          {/* TTS play/pause button */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              tts.status === 'playing' ? tts.pause() : tts.play()
+            }}
+            title={tts.status === 'playing' ? 'Pause reading' : 'Read aloud'}
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px',
+              color: tts.status !== 'idle' ? 'var(--accent)' : 'var(--ink-3)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 26, lineHeight: 1,
+              transition: 'color 0.15s',
+            }}
+          >
+            {tts.status === 'playing' ? '⏸' : '▶'}
+          </button>
+
           {/* Expand chevron */}
           <span style={{
             color: 'var(--ink-3)', fontSize: 15, lineHeight: 1,
@@ -255,6 +273,31 @@ export default function ModuleCard({ module, book, textSize = 14, onStatusChange
           </span>
         </div>
       </div>
+
+      {/* Now reading strip */}
+      {tts.status !== 'idle' && ttsLabel && (
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          paddingLeft: 56, paddingRight: 16, paddingBottom: 6,
+        }}>
+          <span style={{
+            fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--accent)',
+            display: 'flex', alignItems: 'center', gap: 5,
+          }}>
+            <span style={{ animation: 'spin 1.2s linear infinite', display: 'inline-block', fontSize: 10 }}>◉</span>
+            Now reading: {ttsLabel}
+          </span>
+          <button
+            onClick={tts.stop}
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+              fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--ink-4)',
+            }}
+          >
+            Stop
+          </button>
+        </div>
+      )}
 
       {/* Expanded content */}
       {expanded && (

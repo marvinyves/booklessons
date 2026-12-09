@@ -35,7 +35,7 @@ export async function scheduleModuleReminders(moduleId, bookTitle, moduleTitle) 
       title: 'Time to review 📖',
       body: `${bookTitle} · ${moduleTitle}`,
       schedule: { at },
-      smallIcon: 'ic_launcher_foreground',
+      smallIcon: 'ic_notification',
       extra: { moduleId, bookTitle, moduleTitle },
     }
   })
@@ -116,17 +116,13 @@ export async function scheduleDailyDigest(savedBooks, streak, hour = 9) {
   const content = buildDigestContent(savedBooks, streak)
   if (!content) return
 
-  const nextRing = new Date()
-  nextRing.setDate(nextRing.getDate() + 1)
-  nextRing.setHours(hour, 0, 0, 0)
-
   await LocalNotifications.schedule({
     notifications: [{
       id: DAILY_DIGEST_ID,
       title: content.title,
       body: content.body,
-      schedule: { at: nextRing, every: 'day', allowWhileIdle: true },
-      smallIcon: 'ic_launcher_foreground',
+      schedule: { on: { hour, minute: 0 }, allowWhileIdle: true },
+      smallIcon: 'ic_notification',
       extra: { type: 'daily_digest' },
     }]
   })
@@ -156,7 +152,7 @@ export async function scheduleStreakAtRisk(streak) {
       title: `Your 🔥 ${streak}-day streak ends at midnight`,
       body: 'Open one lesson to keep it going →',
       schedule: { at: tonight7pm },
-      smallIcon: 'ic_launcher_foreground',
+      smallIcon: 'ic_notification',
       extra: { type: 'streak_at_risk' },
     }]
   })

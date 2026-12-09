@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <!-- Open book silhouette — monochrome white for notification tray -->
+  <path
+      android:fillColor="#FFFFFF"
+      android:pathData="M21,4H14C12.9,4 12,4.9 12,6V18C12,19.1 12.9,20 14,20H21V4Z"/>
+  <path
+      android:fillColor="#FFFFFF"
+      android:pathData="M3,4H10C11.1,4 12,4.9 12,6V18C12,19.1 11.1,20 10,20H3V4Z"/>
+</vector>
