@@ -9,15 +9,26 @@ function stripMd(text) {
     .trim()
 }
 
+function buildModuleSegments(module) {
+  return [
+    module.quickSummary && { text: module.quickSummary },
+    module.detailedBreakdown && { text: module.detailedBreakdown },
+    module.keyWisdom && { text: module.keyWisdom },
+    module.dailyReflection && { text: module.dailyReflection },
+    module.deliberatePracticeTask && { text: module.deliberatePracticeTask },
+  ].filter(Boolean)
+}
+
 const TTSContext = createContext(null)
 
 export function TTSProvider({ children }) {
   const [status, setStatus] = useState('idle') // 'idle' | 'playing' | 'paused'
-  const [track, setTrack] = useState(null)     // { moduleId, moduleTitle, bookTitle, book }
+  const [track, setTrack] = useState(null)     // { moduleId, moduleTitle, bookTitle, book, moduleIndex, totalModules }
 
   const cancelledRef = useRef(false)
   const resumeIdx = useRef(0)
   const segsRef = useRef([])
+  const trackRef = useRef(null) // mirrors track for access inside async speakFrom
 
   useEffect(() => () => {
     cancelledRef.current = true
@@ -47,6 +58,34 @@ export function TTSProvider({ children }) {
     }
 
     if (!cancelledRef.current) {
+      // Try auto-advance to next module
+      const current = trackRef.current
+      if (current?.book?.lessonPlan?.modules) {
+        const modules = current.book.lessonPlan.modules
+        const currentIdx = modules.findIndex(m => m.id === current.moduleId)
+        if (currentIdx >= 0 && currentIdx < modules.length - 1) {
+          const next = modules[currentIdx + 1]
+          const nextSegs = buildModuleSegments(next)
+          if (nextSegs.length > 0) {
+            const nextTrack = {
+              moduleId: next.id,
+              moduleTitle: next.title,
+              bookTitle: current.bookTitle,
+              book: current.book,
+              moduleIndex: currentIdx + 1,
+              totalModules: modules.length,
+            }
+            trackRef.current = nextTrack
+            setTrack(nextTrack)
+            segsRef.current = nextSegs
+            resumeIdx.current = 0
+            // Brief pause between modules before continuing
+            setTimeout(() => { if (!cancelledRef.current) speakFrom(0) }, 600)
+            return
+          }
+        }
+      }
+      // No next module — natural end
       setStatus('idle')
       resumeIdx.current = 0
     }
@@ -57,8 +96,16 @@ export function TTSProvider({ children }) {
     TextToSpeech.stop().catch(() => {})
     segsRef.current = segments
     resumeIdx.current = 0
-    setTrack(metadata)
-    // Let stop settle before speaking
+
+    // Enrich with module position for the "X of Y" counter
+    let enriched = metadata
+    if (metadata?.book?.lessonPlan?.modules) {
+      const modules = metadata.book.lessonPlan.modules
+      const moduleIndex = modules.findIndex(m => m.id === metadata.moduleId)
+      enriched = { ...metadata, moduleIndex, totalModules: modules.length }
+    }
+    trackRef.current = enriched
+    setTrack(enriched)
     setTimeout(() => speakFrom(0), 80)
   }, [speakFrom])
 
@@ -77,6 +124,7 @@ export function TTSProvider({ children }) {
     TextToSpeech.stop().catch(() => {})
     setStatus('idle')
     resumeIdx.current = 0
+    trackRef.current = null
     setTrack(null)
   }, [])
 

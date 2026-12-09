@@ -37,12 +37,16 @@ export default function BookCard({ book, onBuildPlan, onViewDetail, savedProgres
           </p>
         </div>
 
-        <p style={{
-          fontFamily: 'var(--font-sans)', fontSize: 13.5, color: 'var(--ink-2)', lineHeight: 1.6,
-          display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-        }}>
-          {book.summary}
-        </p>
+        {(book.reason || book.summary) && (
+          <p style={{
+            fontFamily: 'var(--font-sans)', fontSize: 13.5, color: 'var(--ink-2)', lineHeight: 1.6,
+            display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+          }}>
+            {book.reason
+              ? <><span style={{ color: 'var(--accent)', fontWeight: 500 }}>✦ </span>{book.reason}</>
+              : book.summary}
+          </p>
+        )}
 
         <div style={{ marginTop: 4 }}>
           {savedProgress != null ? (

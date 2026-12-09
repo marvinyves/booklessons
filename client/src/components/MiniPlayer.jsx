@@ -67,7 +67,9 @@ export default function MiniPlayer({ onNavigate }) {
             color: 'rgba(255,255,255,0.5)', lineHeight: 1.3,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           }}>
-            {track.bookTitle} · tap to return
+            {track.bookTitle}
+            {track.totalModules > 1 ? ` · ${track.moduleIndex + 1}/${track.totalModules}` : ''}
+            {' · tap to return'}
           </p>
         </button>
 

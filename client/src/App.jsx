@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useLessonStore } from './hooks/useLessonStore'
 import { useSearchHistory } from './hooks/useSearchHistory'
 import { useDarkMode } from './hooks/useDarkMode'
-import { searchBooks } from './services/booksService'
+import { searchBooks, aiSearchBooks } from './services/booksService'
 import { generateLessonPlan } from './services/lessonService'
 import { requestNotificationPermission, scheduleModuleReminders, scheduleDailyDigest, cancelDailyDigest, scheduleStreakAtRisk, cancelStreakAtRisk } from './services/notifications'
 import NotesSearch from './components/NotesSearch'
@@ -23,6 +23,7 @@ import StreakBadge from './components/StreakBadge'
 import SettingsPanel from './components/SettingsPanel'
 import MiniPlayer from './components/MiniPlayer'
 import BookDetailView from './components/BookDetailView'
+import DailyInsightCard from './components/DailyInsightCard'
 import { TTSProvider } from './contexts/TTSContext'
 import { CLEAR_THINKING_PREVIEW } from './devPreviewData'
 import { FEATURED_BOOKS, getCuratedByTopic } from './data/curatedBooks'
@@ -162,6 +163,8 @@ export default function App() {
   const [searchResults, setSearchResults] = useState([])
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState(null)
+  const [aiMode, setAiMode] = useState(false)
+  const [lastQuery, setLastQuery] = useState('')
   const [generatingId, setGeneratingId] = useState(null)
   const [generationError, setGenerationError] = useState(null)
   const [loadingMoreId, setLoadingMoreId] = useState(null)
@@ -184,24 +187,33 @@ export default function App() {
     handleBuildPlan(book)
   }
 
-  async function handleSearch(query) {
+  async function handleSearch(query, useAi = aiMode) {
     if (isOffline) {
       setSearchError('No internet connection. Connect to search for books.')
       setView('results')
       return
     }
     addSearch(query)
+    setLastQuery(query)
     setSearching(true)
     setSearchError(null)
     setSearchResults([])
     setView('results')
     try {
-      const results = await searchBooks(query)
+      const results = useAi ? await aiSearchBooks(query) : await searchBooks(query)
       setSearchResults(results)
     } catch (err) {
       setSearchError(navigator.onLine ? 'Search failed. Make sure the server is running.' : 'No internet connection.')
     } finally {
       setSearching(false)
+    }
+  }
+
+  async function handleToggleAiMode() {
+    const next = !aiMode
+    setAiMode(next)
+    if (lastQuery && view === 'results') {
+      await handleSearch(lastQuery, next)
     }
   }
 
@@ -599,6 +611,9 @@ export default function App() {
               </div>
             </div>
 
+            {/* Daily Insight */}
+            <DailyInsightCard savedBooks={store.savedBooks} />
+
             {/* Desktop search */}
             <div className="desktop-search-only" style={{ marginBottom: 24 }}>
               <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
@@ -834,8 +849,32 @@ export default function App() {
 
         {view === 'results' && (
           <>
-            <div style={{ marginBottom: 32 }}>
+            <div style={{ marginBottom: 20 }}>
               <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
+            </div>
+            {/* AI mode toggle */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
+              <button
+                onClick={handleToggleAiMode}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 6,
+                  padding: '6px 12px', borderRadius: 99,
+                  fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500,
+                  letterSpacing: '-0.01em', cursor: 'pointer', border: 'none',
+                  background: aiMode ? 'var(--accent)' : 'var(--cream-3)',
+                  color: aiMode ? 'white' : 'var(--ink-3)',
+                  transition: 'background 0.15s, color 0.15s',
+                  boxShadow: aiMode ? '0 2px 10px oklch(48% 0.13 168 / 0.25)' : 'none',
+                }}
+              >
+                <span style={{ fontSize: 13 }}>✦</span>
+                Search with AI
+              </button>
+              {aiMode && (
+                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--ink-4)' }}>
+                  Recommendations tailored to your query
+                </span>
+              )}
             </div>
             <BookResults
               books={searchResults}
