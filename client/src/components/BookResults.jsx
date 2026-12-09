@@ -14,7 +14,7 @@ function SkeletonItem() {
   )
 }
 
-export default function BookResults({ books, loading, error, onBuildPlan, generatingId, savedBooks, onBack }) {
+export default function BookResults({ books, loading, error, onBuildPlan, onViewDetail, generatingId, savedBooks, onBack }) {
   const getSavedProgress = (bookId) => {
     const saved = savedBooks.find((b) => b.id === bookId)
     if (!saved?.lessonPlan) return null
@@ -62,6 +62,7 @@ export default function BookResults({ books, loading, error, onBuildPlan, genera
               key={book.id}
               book={book}
               onBuildPlan={onBuildPlan}
+              onViewDetail={onViewDetail}
               savedProgress={getSavedProgress(book.id)}
               loading={generatingId === book.id}
             />

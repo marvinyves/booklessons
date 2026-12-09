@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { fetchRecommendations, getCachedRecommendations } from '../services/recommendationsService'
 
-function RecommendationCard({ rec, onBuildPlan }) {
+function RecommendationCard({ rec, onBuildPlan, onViewDetail }) {
   const initials = rec.title.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()
   const coverFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(rec.title)}&background=d4e8e3&color=1a4a40&size=120&font-size=0.3&bold=true`
 
@@ -18,6 +18,7 @@ function RecommendationCard({ rec, onBuildPlan }) {
         <img
           src={coverFallback}
           alt={rec.title}
+          onClick={() => onViewDetail?.({ id: rec.title.toLowerCase().replace(/\s+/g, '-'), title: rec.title, author: rec.author })}
           style={{
             width: 148, height: 200,
             objectFit: 'cover',
@@ -25,6 +26,7 @@ function RecommendationCard({ rec, onBuildPlan }) {
             background: 'var(--cream-3)',
             boxShadow: '2px 4px 12px oklch(18% 0.015 65 / 0.12)',
             display: 'block',
+            cursor: onViewDetail ? 'pointer' : 'default',
           }}
         />
         {/* "Based on" pill */}
@@ -87,7 +89,7 @@ function RecommendationCard({ rec, onBuildPlan }) {
   )
 }
 
-export default function RecommendationsShelf({ savedBooks, onBuildPlan }) {
+export default function RecommendationsShelf({ savedBooks, onBuildPlan, onViewDetail }) {
   const [recs, setRecs] = useState(() => getCachedRecommendations(savedBooks) || [])
   const [loading, setLoading] = useState(recs.length === 0)
   const [error, setError] = useState(null)
@@ -144,7 +146,7 @@ export default function RecommendationsShelf({ savedBooks, onBuildPlan }) {
           msOverflowStyle: 'none',
         }}>
           {recs.map((rec, i) => (
-            <RecommendationCard key={i} rec={rec} onBuildPlan={onBuildPlan} />
+            <RecommendationCard key={i} rec={rec} onBuildPlan={onBuildPlan} onViewDetail={onViewDetail} />
           ))}
         </div>
       )}

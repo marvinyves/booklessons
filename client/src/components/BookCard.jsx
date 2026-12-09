@@ -1,4 +1,4 @@
-export default function BookCard({ book, onBuildPlan, savedProgress, loading }) {
+export default function BookCard({ book, onBuildPlan, onViewDetail, savedProgress, loading }) {
   const coverFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(book.title)}&background=d4e8e3&color=1a4a40&size=160&font-size=0.35&bold=true`
 
   return (
@@ -11,19 +11,25 @@ export default function BookCard({ book, onBuildPlan, savedProgress, loading }) 
         src={book.coverImage || coverFallback}
         alt={book.title}
         onError={(e) => { e.target.src = coverFallback }}
+        onClick={() => onViewDetail?.(book)}
         style={{
           width: 72, height: 100, objectFit: 'cover', flexShrink: 0,
           borderRadius: 4, background: 'var(--cream-3)',
+          cursor: onViewDetail ? 'pointer' : 'default',
         }}
       />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div>
-          <h3 style={{
-            fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 400,
-            color: 'var(--ink)', letterSpacing: '-0.01em', lineHeight: 1.3,
-            marginBottom: 4,
-            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-          }}>
+          <h3
+            onClick={() => onViewDetail?.(book)}
+            style={{
+              fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 400,
+              color: 'var(--ink)', letterSpacing: '-0.01em', lineHeight: 1.3,
+              marginBottom: 4,
+              display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+              cursor: onViewDetail ? 'pointer' : 'default',
+            }}
+          >
             {book.title}
           </h3>
           <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-3)', letterSpacing: '0.01em' }}>

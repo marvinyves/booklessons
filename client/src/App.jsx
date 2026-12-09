@@ -22,6 +22,7 @@ import DistillView from './components/DistillView'
 import StreakBadge from './components/StreakBadge'
 import SettingsPanel from './components/SettingsPanel'
 import MiniPlayer from './components/MiniPlayer'
+import BookDetailView from './components/BookDetailView'
 import { TTSProvider } from './contexts/TTSContext'
 import { CLEAR_THINKING_PREVIEW } from './devPreviewData'
 import { FEATURED_BOOKS, getCuratedByTopic } from './data/curatedBooks'
@@ -98,15 +99,18 @@ const FlatBrainIcon = () => (
   </svg>
 )
 
-function CuratedCard({ book, onBuildPlan }) {
+function CuratedCard({ book, onBuildPlan, onViewDetail, savedBooks }) {
   const fallback = book.coverFallback || `https://ui-avatars.com/api/?name=${encodeURIComponent(book.title)}&background=d4e8e3&color=1a4a40&size=200&font-size=0.28&bold=true`
+  const saved = savedBooks?.find(b => b.id === book.id)
+  const hasPlan = !!saved?.lessonPlan
   return (
     <div style={{ flexShrink: 0, width: 140, display: 'flex', flexDirection: 'column', gap: 8 }}>
       <img
         src={book.coverImage || fallback}
         onError={e => { e.target.src = fallback }}
         alt={book.title}
-        style={{ width: 140, height: 190, objectFit: 'cover', borderRadius: 6, background: 'var(--cream-3)', boxShadow: '2px 4px 12px oklch(18% 0.015 65 / 0.10)', display: 'block' }}
+        onClick={() => onViewDetail?.({ id: book.id, title: book.title, author: book.author, coverImage: book.coverImage })}
+        style={{ width: 140, height: 190, objectFit: 'cover', borderRadius: 6, background: 'var(--cream-3)', boxShadow: '2px 4px 12px oklch(18% 0.015 65 / 0.10)', display: 'block', cursor: onViewDetail ? 'pointer' : 'default' }}
       />
       <div>
         <p style={{ fontFamily: 'var(--font-serif)', fontSize: 12.5, color: 'var(--ink)', letterSpacing: '-0.01em', lineHeight: 1.3, marginBottom: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
@@ -120,7 +124,7 @@ function CuratedCard({ book, onBuildPlan }) {
         onMouseEnter={e => e.currentTarget.style.background = 'oklch(90% 0.06 168)'}
         onMouseLeave={e => e.currentTarget.style.background = 'var(--accent-light)'}
       >
-        Lesson Plan →
+        {hasPlan ? 'Open →' : 'Lesson Plan →'}
       </button>
     </div>
   )
@@ -163,6 +167,8 @@ export default function App() {
   const [loadingMoreId, setLoadingMoreId] = useState(null)
   const [loadMoreError, setLoadMoreError] = useState(null)
   const [activeBookId, setActiveBookId] = useState(null)
+  const [detailBook, setDetailBook] = useState(null)
+  const [detailOriginView, setDetailOriginView] = useState('home')
   const [searchSheetOpen, setSearchSheetOpen] = useState(false)
   const [searchSheetTab, setSearchSheetTab] = useState('books') // 'books' | 'notes'
   const [selectedTopic, setSelectedTopic] = useState('All')
@@ -225,6 +231,12 @@ export default function App() {
     } finally {
       setGeneratingId(null)
     }
+  }
+
+  function handleViewDetail(book) {
+    setDetailBook(book)
+    setDetailOriginView(view)
+    setView('book-detail')
   }
 
   async function handleLoadMore(book) {
@@ -538,7 +550,7 @@ export default function App() {
               </div>
               <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 12, scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
                 {FEATURED_BOOKS.map(book => (
-                  <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} />
+                  <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} onViewDetail={handleViewDetail} savedBooks={store.savedBooks} />
                 ))}
               </div>
             </div>
@@ -646,6 +658,7 @@ export default function App() {
             <RecommendationsShelf
               savedBooks={store.savedBooks}
               onBuildPlan={handleBuildPlan}
+              onViewDetail={handleViewDetail}
             />
 
             {/* Popular picks — curated starter shelf */}
@@ -655,7 +668,7 @@ export default function App() {
               </h2>
               <div style={{ display: 'flex', gap: 16, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'none' }}>
                 {FEATURED_BOOKS.map(book => (
-                  <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} />
+                  <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} onViewDetail={handleViewDetail} savedBooks={store.savedBooks} />
                 ))}
               </div>
             </div>
@@ -732,7 +745,7 @@ export default function App() {
                       </p>
                       <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 12, scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
                         {topicBooks.map(book => (
-                          <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} />
+                          <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} onViewDetail={(b) => { setSearchSheetOpen(false); handleViewDetail(b) }} savedBooks={store.savedBooks} />
                         ))}
                       </div>
                     </div>
@@ -774,7 +787,7 @@ export default function App() {
                     </p>
                     <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 12, scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
                       {FEATURED_BOOKS.map(book => (
-                        <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} />
+                        <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} onViewDetail={(b) => { setSearchSheetOpen(false); handleViewDetail(b) }} savedBooks={store.savedBooks} />
                       ))}
                     </div>
                   </div>
@@ -829,6 +842,7 @@ export default function App() {
               loading={searching}
               error={searchError}
               onBuildPlan={handleBuildPlan}
+              onViewDetail={handleViewDetail}
               generatingId={generatingId}
               savedBooks={store.savedBooks}
               onBack={() => setView('home')}
@@ -855,6 +869,16 @@ export default function App() {
             onResume={handleResume}
             onRemove={store.removeBook}
             onKindleImport={() => setKindleImportOpen(true)}
+          />
+        )}
+
+        {view === 'book-detail' && detailBook && (
+          <BookDetailView
+            book={detailBook}
+            onBuildPlan={(book) => { handleBuildPlan(book) }}
+            onBack={() => setView(detailOriginView)}
+            savedBooks={store.savedBooks}
+            generatingId={generatingId}
           />
         )}
 
