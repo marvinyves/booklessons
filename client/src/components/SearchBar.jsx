@@ -57,7 +57,7 @@ function DropdownBook({ book, onBuildPlan, generatingId }) {
   )
 }
 
-export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading, autoFocus, searchHistory = [], onRemoveHistory, dropUp = false }) {
+export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading, autoFocus, searchHistory = [], onRemoveHistory, dropUp = false, aiMode = false, onToggleAi }) {
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
   const [liveResults, setLiveResults] = useState([])
@@ -79,7 +79,7 @@ export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading
   function handleChange(e) {
     const val = e.target.value
     setQuery(val)
-    if (!val.trim()) { setLiveResults([]); return }
+    if (aiMode || !val.trim()) { setLiveResults([]); return }
     doLiveSearch(val.trim())
   }
 
@@ -124,7 +124,7 @@ export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading
             onFocus={() => setFocused(true)}
             onBlur={() => setTimeout(() => setFocused(false), 150)}
             onKeyDown={handleKey}
-            placeholder="Search by title or author…"
+            placeholder={aiMode ? 'Describe a goal or topic…' : 'Search by title or author…'}
             autoFocus={autoFocus}
             disabled={loading}
             style={{
@@ -133,6 +133,25 @@ export default function SearchBar({ onSearch, onBuildPlan, generatingId, loading
               padding: '13px 16px', outline: 'none',
             }}
           />
+          {onToggleAi && (
+            <button
+              type="button"
+              onClick={onToggleAi}
+              aria-pressed={aiMode}
+              aria-label="Search with AI"
+              style={{
+                alignSelf: 'center', flexShrink: 0,
+                display: 'flex', alignItems: 'center', gap: 4,
+                padding: '5px 10px', borderRadius: 99, border: 'none', cursor: 'pointer',
+                fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600,
+                background: aiMode ? 'var(--accent)' : 'var(--cream-3)',
+                color: aiMode ? 'oklch(99% 0.004 75)' : 'var(--ink-3)',
+                transition: 'background 0.15s, color 0.15s',
+              }}
+            >
+              <span style={{ fontSize: 12 }}>✦</span> AI
+            </button>
+          )}
           <button
             type="submit"
             disabled={loading || !query.trim()}

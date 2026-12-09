@@ -455,6 +455,8 @@ export default function App() {
             </div>
             {searchSheetTab === 'books' ? (
               <SearchBar
+                aiMode={aiMode}
+                onToggleAi={handleToggleAiMode}
                 onSearch={handleSearchSheetSearch}
                 onBuildPlan={handleSearchSheetBuildPlan}
                 generatingId={generatingId}
@@ -578,7 +580,7 @@ export default function App() {
               <Onboarding />
             </div>
             <div className="desktop-search-only">
-              <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
+              <SearchBar aiMode={aiMode} onToggleAi={handleToggleAiMode} onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
             </div>
             <AuthorTicker />
             <StarterShelf savedBooks={store.savedBooks} onOpenBook={handleOpenStarterBook} openingId={openingStarterId} />
@@ -632,7 +634,7 @@ export default function App() {
 
             {/* Desktop search */}
             <div className="desktop-search-only" style={{ marginBottom: 24 }}>
-              <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
+              <SearchBar aiMode={aiMode} onToggleAi={handleToggleAiMode} onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
             </div>
 
             {/* Review time — teal card treatment */}
@@ -702,6 +704,8 @@ export default function App() {
           <>
             <div style={{ marginBottom: 12 }}>
               <SearchBar
+                aiMode={aiMode}
+                onToggleAi={handleToggleAiMode}
                 onSearch={q => { setSelectedTopic('All'); handleSearch(q) }}
                 onBuildPlan={handleBuildPlan}
                 generatingId={generatingId}
@@ -847,32 +851,8 @@ export default function App() {
 
         {view === 'results' && (
           <>
-            <div style={{ marginBottom: 20 }}>
-              <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
-            </div>
-            {/* AI mode toggle */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
-              <button
-                onClick={handleToggleAiMode}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 6,
-                  padding: '6px 12px', borderRadius: 99,
-                  fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500,
-                  letterSpacing: '-0.01em', cursor: 'pointer', border: 'none',
-                  background: aiMode ? 'var(--accent)' : 'var(--cream-3)',
-                  color: aiMode ? 'white' : 'var(--ink-3)',
-                  transition: 'background 0.15s, color 0.15s',
-                  boxShadow: aiMode ? '0 2px 10px oklch(48% 0.13 168 / 0.25)' : 'none',
-                }}
-              >
-                <span style={{ fontSize: 13 }}>✦</span>
-                Search with AI
-              </button>
-              {aiMode && (
-                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--ink-4)' }}>
-                  Recommendations tailored to your query
-                </span>
-              )}
+            <div style={{ marginBottom: 32 }}>
+              <SearchBar aiMode={aiMode} onToggleAi={handleToggleAiMode} onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
             </div>
             <BookResults
               books={searchResults}
