@@ -368,3 +368,10 @@ html[data-theme="dark"] .bottom-nav {
   from { transform: translateY(100%); }
   to   { transform: translateY(0); }
 }
+
+/* Starter Shelf: horizontally scrolling rows without visible scrollbars */
+.shelf-scroll {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.shelf-scroll::-webkit-scrollbar { display: none; }

@@ -26,7 +26,9 @@ import BookDetailView from './components/BookDetailView'
 import DailyInsightCard from './components/DailyInsightCard'
 import { TTSProvider } from './contexts/TTSContext'
 import { CLEAR_THINKING_PREVIEW } from './devPreviewData'
-import { FEATURED_BOOKS, getCuratedByTopic } from './data/curatedBooks'
+import { getCuratedByTopic } from './data/curatedBooks'
+import StarterShelf from './components/StarterShelf'
+import { loadStarterPlan } from './data/starterShelf/loaders'
 
 const TEXT_SIZES = [13, 14, 15, 16, 18]
 const TEXT_SIZE_KEY = 'll_text_size'
@@ -172,6 +174,7 @@ export default function App() {
   const [loadingMoreId, setLoadingMoreId] = useState(null)
   const [loadMoreError, setLoadMoreError] = useState(null)
   const [activeBookId, setActiveBookId] = useState(null)
+  const [openingStarterId, setOpeningStarterId] = useState(null)
   const [detailBook, setDetailBook] = useState(null)
   const [detailOriginView, setDetailOriginView] = useState('home')
   const [searchSheetOpen, setSearchSheetOpen] = useState(false)
@@ -252,6 +255,31 @@ export default function App() {
     setDetailBook(book)
     setDetailOriginView(view)
     setView('book-detail')
+  }
+
+  // Starter shelf plans ship inside the app: reuse a stored copy (matched by id or title), else load the bundled plan. Never calls the API.
+  async function handleOpenStarterBook(starter) {
+    const existing = findSavedBook(store.savedBooks, starter)
+    if (existing?.lessonPlan) {
+      handleResume(existing)
+      return
+    }
+    setOpeningStarterId(starter.id)
+    try {
+      const planModules = await loadStarterPlan(starter.slug)
+      if (!planModules) {
+        handleBuildPlan({ id: starter.id, title: starter.title, author: starter.author, summary: starter.summary })
+        return
+      }
+      store.addBook({ id: starter.id, title: starter.title, author: starter.author, summary: starter.summary, cover: starter.cover, coverImage: starter.coverImage || null, starter: true })
+      store.saveLessonPlan(starter.id, planModules.map((m) => ({ ...m, id: crypto.randomUUID(), status: 'not_started', completedAt: null })))
+      setActiveBookId(starter.id)
+      setGenerationError(null)
+      setLoadMoreError(null)
+      setView('lesson')
+    } finally {
+      setOpeningStarterId(null)
+    }
   }
 
   async function handleLoadMore(book) {
@@ -553,22 +581,7 @@ export default function App() {
               <SearchBar onSearch={handleSearch} onBuildPlan={handleBuildPlan} generatingId={generatingId} loading={searching} searchHistory={searchHistory} onRemoveHistory={removeSearch} />
             </div>
             <AuthorTicker />
-            {/* Curated starter shelf */}
-            <div style={{ marginTop: 32 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 14 }}>
-                <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.01em' }}>
-                  Popular picks
-                </h2>
-                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--ink-4)' }}>
-                  Non-fiction essentials
-                </span>
-              </div>
-              <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 12, scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-                {FEATURED_BOOKS.map(book => (
-                  <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} onViewDetail={handleViewDetail} savedBooks={store.savedBooks} />
-                ))}
-              </div>
-            </div>
+            <StarterShelf savedBooks={store.savedBooks} onOpenBook={handleOpenStarterBook} openingId={openingStarterId} />
             <SavedLibrary
               savedBooks={store.savedBooks}
               onResume={handleResume}
@@ -672,24 +685,15 @@ export default function App() {
               onViewLibrary={() => setView('library')}
             />
 
-            {/* Starter shelf */}
+            {/* Recommendations */}
             <RecommendationsShelf
               savedBooks={store.savedBooks}
               onBuildPlan={handleBuildPlan}
               onViewDetail={handleViewDetail}
             />
 
-            {/* Popular picks — curated starter shelf */}
-            <div style={{ marginTop: 'var(--section-gap)' }}>
-              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 17, fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 14 }}>
-                Popular picks
-              </h2>
-              <div style={{ display: 'flex', gap: 16, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'none' }}>
-                {FEATURED_BOOKS.map(book => (
-                  <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} onViewDetail={handleViewDetail} savedBooks={store.savedBooks} />
-                ))}
-              </div>
-            </div>
+            {/* Starter shelf */}
+            <StarterShelf savedBooks={store.savedBooks} onOpenBook={handleOpenStarterBook} openingId={openingStarterId} />
           </>
         )}
 
@@ -799,16 +803,7 @@ export default function App() {
                 )}
 
                 {selectedTopic === 'All' && searchHistory.length === 0 && (
-                  <div style={{ marginTop: 16 }}>
-                    <p style={{ fontFamily: 'var(--font-sans)', fontSize: 10.5, fontWeight: 600, color: 'var(--ink-4)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 12 }}>
-                      Popular picks
-                    </p>
-                    <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 12, scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-                      {FEATURED_BOOKS.map(book => (
-                        <CuratedCard key={book.id} book={book} onBuildPlan={handleBuildPlan} onViewDetail={(b) => { setSearchSheetOpen(false); handleViewDetail(b) }} savedBooks={store.savedBooks} />
-                      ))}
-                    </div>
-                  </div>
+                  <StarterShelf savedBooks={store.savedBooks} onOpenBook={(b) => { setSearchSheetOpen(false); handleOpenStarterBook(b) }} openingId={openingStarterId} />
                 )}
               </>
             )}
