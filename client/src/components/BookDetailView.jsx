@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { findSavedBook } from '../hooks/useLessonStore'
 
 function Stars({ rating }) {
   return (
@@ -67,7 +68,7 @@ export default function BookDetailView({ book, onBuildPlan, onBack, savedBooks, 
       .finally(() => setLoading(false))
   }, [book.id || book.title])
 
-  const savedBook = savedBooks.find(b => b.id === book.id)
+  const savedBook = findSavedBook(savedBooks, book)
   const hasLessonPlan = !!savedBook?.lessonPlan
   const isGenerating = generatingId === book.id
 

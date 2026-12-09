@@ -12,6 +12,17 @@ const defaultSession = {
   lastAppliedDate: null,
 }
 
+const normTitle = (t) => (t || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/^(the|a) /, '').replace(/\s+/g, ' ').trim()
+
+// Saved books can carry a different id than the shelf/search entry (Google Books id vs curated id),
+// so match by id first, then by normalized title, preferring an entry that already has a lesson plan.
+export function findSavedBook(savedBooks, book) {
+  if (!book) return null
+  const t = normTitle(book.title)
+  const matches = (savedBooks || []).filter(b => b.id === book.id || (t && normTitle(b.title) === t))
+  return matches.find(b => b.lessonPlan) || matches[0] || null
+}
+
 function computeStreak(lastDate, currentStreak) {
   const today = new Date().toDateString()
   if (!lastDate) return { streak: 1, lastActivityDate: today }

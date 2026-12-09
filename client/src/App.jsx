@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useLessonStore } from './hooks/useLessonStore'
+import { useLessonStore, findSavedBook } from './hooks/useLessonStore'
 import { useSearchHistory } from './hooks/useSearchHistory'
 import { useDarkMode } from './hooks/useDarkMode'
 import { searchBooks, aiSearchBooks } from './services/booksService'
@@ -102,7 +102,7 @@ const FlatBrainIcon = () => (
 
 function CuratedCard({ book, onBuildPlan, onViewDetail, savedBooks }) {
   const fallback = book.coverFallback || `https://ui-avatars.com/api/?name=${encodeURIComponent(book.title)}&background=d4e8e3&color=1a4a40&size=200&font-size=0.28&bold=true`
-  const saved = savedBooks?.find(b => b.id === book.id)
+  const saved = findSavedBook(savedBooks, book)
   const hasPlan = !!saved?.lessonPlan
   return (
     <div style={{ flexShrink: 0, width: 140, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -221,12 +221,13 @@ export default function App() {
 
   async function handleBuildPlan(book) {
     // Check BEFORE adding — uses current state, not stale post-addBook state
-    const existing = store.getBook(book.id)
+    const existing = findSavedBook(store.savedBooks, book)
     if (existing?.lessonPlan) {
-      setActiveBookId(book.id)
+      setActiveBookId(existing.id)
       setView('lesson')
       return
     }
+    if (existing) book = { ...book, id: existing.id }
 
     store.addBook(book)
     setActiveBookId(book.id)
